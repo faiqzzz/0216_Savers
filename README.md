@@ -6,7 +6,7 @@ Repository ini digunakan untuk Project Akhir mata kuliah Pengembangan Aplikasi M
 
 ## Dokumen SRS & Desain
 
-- [SRS Savers — Google Docs]([https://docs.google.com/document/d/1aZGEV3Hqn4YbFgsdjfLHs4z3O_-ZLmrP/edit](https://docs.google.com/document/d/15so5JyJsKTVwFuSzWbWM98Xkp1HAo5C1/edit?usp=sharing&ouid=115803387639461553803&rtpof=true&sd=true))
+- [SRS Savers — Google Docs](https://docs.google.com/document/d/15so5JyJsKTVwFuSzWbWM98Xkp1HAo5C1/edit?usp=sharing&ouid=115803387639461553803&rtpof=true&sd=true)
 - [SRS Savers v0.4 Final (PDF, 98 Halaman)](docs/SRS_Savers_v0.4.pdf)
 - [Laporan Audit Konsistensi SRS v0.4](docs/FINAL_AUDIT_REPORT.md)
 - [Design Brief UI/UX Material You (24 Layar Light & Dark Mode)](docs/UI_UX_Design_Brief_Figcraft.md)
