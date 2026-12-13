@@ -1,7 +1,7 @@
 # Rancangan Arsitektur Awal & Roadmap Implementasi Android Savers
 
-**Status:** Rencana implementasi (source code Android **belum diimplementasikan** dan **belum diuji**)  
-**Versi Dokumen:** v0.1  
+**Status:** Tahap 0 selesai (kerangka awal proyek Android Gradle Kotlin DSL lulus `:app:testDebugUnitTest` & `:app:assembleDebug`; fitur aplikasi **belum diimplementasikan**)  
+**Versi Dokumen:** v0.2  
 **Tanggal:** 13 Desember 2026  
 **Repositori Frontend:** `0216_Savers`  
 **Repositori Backend Terpisah:** `0216_API_Savers`
@@ -22,10 +22,12 @@ Mengacu pada `SRS_Savers_v0.4.pdf` dan Pedoman Project Akhir PAM 2026, aplikasi 
 
 - **Bahasa & UI:** Kotlin + **Jetpack Compose Material 3** (mendukung Light & Dark Mode sesuai token desain Material You).
 - **Navigasi:** **Jetpack Navigation Compose** dengan pemisahan graf autentikasi dan graf utama.
-- **Arsitektur Presentasi:** **MVVM** dengan manajemen state reaktif berbasis **`StateFlow`** (serta satu arah aliran data / *unidirectional data flow* antara `Screen` dan `ViewModel`).
-- **Komunikasi Data:** Klien **Backend REST API** JSON melalui HTTPS/TLS ke layanan pada repositori terpisah `0216_API_Savers` sesuai `API_CONTRACT_v0.4.md`.
+- **Arsitektur Presentasi:** **MVVM** dengan `ViewModel` dan **`StateFlow`** (aliran data satu arah / *unidirectional data flow* antara `Screen` dan `ViewModel`).
+- **Komunikasi REST API:** **Retrofit + OkHttp** dengan serializer JSON **Kotlinx Serialization** ke layanan backend pada repositori terpisah `0216_API_Savers` sesuai `API_CONTRACT_v0.4.md`.
+- **Dependency Injection:** Manual dependency injection melalui **`AppContainer`** (tanpa framework DI eksternal).
+- **Konfigurasi SDK:** **`minSdk 26`**, **`compileSdk 36`**, dan **`targetSdk 36`**.
 - **Pekerjaan Latar Belakang:** **WorkManager** untuk sinkronisasi pencabutan sesi saat logout offline dan penjadwalan pengingat lokal rencana setoran berkala.
-- **Penyimpanan Lokal Aman:** Penyimpanan terenkripsi berbasis **Android Keystore + AES-256-GCM** untuk token sesi, antrean logout tertunda, dan cache Dashboard; serta penyimpanan file lokal aplikasi (`Context.filesDir/reports/`) untuk arsip PDF/CSV.
+- **Penyimpanan Lokal Aman:** **DataStore** untuk penyimpanan lokal yang diperlukan, dengan enkripsi token sesi menggunakan **AES-GCM** dan kunci **Android Keystore**; cache Dashboard terenkripsi; serta penyimpanan file laporan lokal (`Context.filesDir/reports/`) untuk arsip PDF/CSV.
 
 ### Larangan Tegas (Sesuai SRS & Pedoman)
 
@@ -136,7 +138,7 @@ Implementasi akan dikerjakan bertahap setelah keputusan stack teknis frontend da
 
 | Tahap | Ruang Lingkup Rencana | Ketergantungan Backend (`0216_API_Savers`) | Status |
 |---|---|---|---|
-| **Tahap 0 — Fondasi Proyek Android** | Inisialisasi proyek Gradle Kotlin + Jetpack Compose Material 3, theme/design tokens, `Navigation Compose` (`AuthGraph`/`MainGraph`), layer konfigurasi `API_BASE_URL`, HTTP client + parser amplop kontrak v0.4, dan helper format Rupiah/tanggal `Asia/Jakarta`. | Kerangka dasar backend + `GET /api/health` (sudah tersedia di `0216_API_Savers`). | Belum dimulai |
+| **Tahap 0 — Fondasi Proyek Android** | Inisialisasi proyek Gradle Kotlin DSL (`minSdk 26`, `compileSdk 36`, `targetSdk 36`), version catalog (`gradle/libs.versions.toml`), `AppContainer`, 1 `Activity`, theme Material 3 berbasis Compose, `Navigation Compose` dengan layar awal sementara, serta struktur paket `ui`, `navigation`, `viewmodel`, `data/remote`, `data/local`, dan `di`. | Kerangka dasar backend + `GET /api/health` (sudah tersedia di `0216_API_Savers`). | Selesai (kerangka minimum & build debug lulus) |
 | **Tahap 1 — Autentikasi, Sesi & Profil** | Layar Login & Register, penyimpanan token terenkripsi (Android Keystore + AES-256-GCM), refresh token rotation, logout online/offline (`WorkManager`), `ProfileScreen` (`GET`/`PATCH /api/profile`), dan simulasi paket dev/demo (`POST /api/auth/switch-plan`). | Skema PostgreSQL + endpoint `/api/auth/*` dan `/api/profile`. | Belum dimulai |
 | **Tahap 2 — Dashboard & Kategori** | `DashboardScreen` (termasuk `priority_target` & cache offline terenkripsi) dan CRUDS `CategoriesScreen` (kategori bawaan read-only vs kategori pribadi + field dinamis `metadata`). | Endpoint `/api/dashboard` dan `/api/categories`. | Belum dimulai |
 | **Tahap 3 — Target Tabungan & Transaksi** | CRUDS `TargetsScreen` + detail/form (field dinamis `custom_fields`, validasi batas 3 target `ACTIVE` STANDARD, tanpa kirim `current_amount`) dan CRUDS `TransactionsScreen` (`DEPOSIT`/`INCOME`/`EXPENSE`, idempotensi `transactions.id` buatan klien, `extra_attributes`). | Endpoint `/api/targets` dan `/api/transactions` (rekonsiliasi atomik). | Belum dimulai |
@@ -145,11 +147,17 @@ Implementasi akan dikerjakan bertahap setelah keputusan stack teknis frontend da
 
 ---
 
-## 7. Keputusan Teknis Frontend yang Perlu Dikunci Sebelum Tahap 0
+## 7. Keputusan Stack Teknis Frontend yang Telah Dikunci
 
-Sebelum membuat proyek Android dan menulis source code pertama pada `0216_Savers`, keputusan teknis berikut perlu disepakati terlebih dahulu:
+Keputusan stack awal untuk proyek Android `0216_Savers` yang telah ditetapkan:
 
-1. **HTTP Client & Serializer:** `Retrofit + OkHttp` atau `Ktor Client`, serta `Kotlinx Serialization` atau `Moshi`.
-2. **Dependency Injection:** Manual container (`AppContainer`) atau `Hilt`.
-3. **Konfigurasi SDK & Build:** `minSdk` (disarankan minimal API 26 untuk `java.time` & dukungan enkripsi stabil), `targetSdk`, `compileSdk`, dan skema konfigurasi `API_BASE_URL` via `BuildConfig` / `local.properties`.
-4. **Pendekatan Render & Preview PDF/CSV Lokal:** `android.graphics.pdf.PdfDocument` + `PdfRenderer` bawaan Android (tanpa dependensi berat) dan parser/writer CSV ringan untuk file lokal.
+1. **UI & Navigasi:** Kotlin + Jetpack Compose Material 3 + Jetpack Navigation Compose (tanpa XML layout/View tradisional).
+2. **Arsitektur State:** MVVM dengan `ViewModel` dan `StateFlow`.
+3. **HTTP Client & JSON Serializer:** `Retrofit` + `OkHttp` dan `Kotlinx Serialization`.
+4. **Dependency Injection:** Manual DI melalui `AppContainer`.
+5. **Konfigurasi SDK:** `minSdk 26`, `compileSdk 36`, `targetSdk 36`.
+6. **Penyimpanan Lokal:** `DataStore` untuk penyimpanan lokal yang diperlukan, dengan enkripsi token menggunakan **AES-GCM** memakai kunci **Android Keystore** (dilarang menggunakan Room dan SQLite).
+
+Keputusan teknis minor yang masih ditunda hingga tahap fitur terkait:
+- Pendekatan render & preview PDF/CSV lokal (`android.graphics.pdf.PdfDocument` + `PdfRenderer` bawaan Android pada Tahap 5).
+- Skema final `API_BASE_URL` produksi/demo saat hosting backend `0216_API_Savers` ditetapkan.
