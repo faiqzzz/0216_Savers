@@ -12,6 +12,8 @@ import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.local.saversDataStore
 import com.savers.app.data.remote.ApiClientFactory
 import com.savers.app.viewmodel.AppFoundationViewModel
+import com.savers.app.viewmodel.LoginViewModel
+import com.savers.app.viewmodel.RegisterViewModel
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -27,6 +29,8 @@ interface AppContainer {
     val preferencesDataStore: DataStore<Preferences>
     val secureTokenStorage: SecureTokenStorage
     val appFoundationViewModelFactory: ViewModelProvider.Factory
+    val loginViewModelFactory: ViewModelProvider.Factory
+    val registerViewModelFactory: ViewModelProvider.Factory
 }
 
 class DefaultAppContainer(
@@ -65,6 +69,30 @@ class DefaultAppContainer(
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 if (modelClass.isAssignableFrom(AppFoundationViewModel::class.java)) {
                     return AppFoundationViewModel(apiBaseUrl = BuildConfig.API_BASE_URL) as T
+                }
+                throw IllegalArgumentException("ViewModel tidak dikenal: ${modelClass.name}")
+            }
+        }
+    }
+
+    override val loginViewModelFactory: ViewModelProvider.Factory by lazy {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(LoginViewModel::class.java)) {
+                    return LoginViewModel() as T
+                }
+                throw IllegalArgumentException("ViewModel tidak dikenal: ${modelClass.name}")
+            }
+        }
+    }
+
+    override val registerViewModelFactory: ViewModelProvider.Factory by lazy {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(RegisterViewModel::class.java)) {
+                    return RegisterViewModel() as T
                 }
                 throw IllegalArgumentException("ViewModel tidak dikenal: ${modelClass.name}")
             }
