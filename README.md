@@ -9,7 +9,7 @@ Repository ini digunakan untuk Project Akhir mata kuliah Pengembangan Aplikasi M
 - [SRS Savers — Google Docs](https://docs.google.com/document/d/15so5JyJsKTVwFuSzWbWM98Xkp1HAo5C1/edit?usp=sharing&ouid=115803387639461553803&rtpof=true&sd=true)
 - [SRS Savers v0.4 Final (PDF, 98 Halaman)](docs/SRS_Savers_v0.4.pdf)
 - [Laporan Audit Konsistensi SRS v0.4](docs/FINAL_AUDIT_REPORT.md)
-- [Kontrak REST API Savers v0.6 (Aktif, sinkron dengan `0216_API_Savers`)](docs/API_CONTRACT_v0.6.md) *(riwayat: [`docs/API_CONTRACT_v0.4.md`](docs/API_CONTRACT_v0.4.md))*
+- [Kontrak REST API Savers v0.6 (Aktif, sinkron dengan `0216_API_Savers`)](docs/API_CONTRACT_v0.6.md) *(riwayat: [`v0.4`](docs/API_CONTRACT_v0.4.md), [`v0.5`](docs/API_CONTRACT_v0.5.md))*
 - [Rancangan Arsitektur Awal & Roadmap Implementasi Android v0.1](docs/ANDROID_ARCHITECTURE_ROADMAP_v0.1.md)
 - [Design Brief UI/UX Material You (24 Layar Light & Dark Mode)](docs/UI_UX_Design_Brief_Figcraft.md)
 
@@ -63,13 +63,13 @@ Konfigurasi `API_BASE_URL` default lokal berada di `gradle.properties` (`http://
 - [x] SRS v0.4 difinalisasi dan diaudit sesuai template mata kuliah dan Pedoman PAM 2026 (98 halaman).
 - [x] Seluruh 47 model analisis SRS dilengkapi (Use Case UML 2.5, 8 Flowchart, 36 Activity Diagram per operasi, ERD Notasi Chen, dan RAT PostgreSQL 16).
 - [x] Prototipe UI/UX Material You (24 layar Light & Dark Mode) dan brief desain dirancang.
-- [x] Kontrak REST API v0.4 diselaraskan di repositori Android dan rancangan arsitektur awal serta roadmap implementasi Android disusun.
+- [x] Kontrak REST API diselaraskan hingga [`docs/API_CONTRACT_v0.6.md`](docs/API_CONTRACT_v0.6.md) dan rancangan arsitektur awal serta roadmap implementasi Android disusun.
 - [x] Kerangka awal proyek Android Gradle Kotlin DSL Tahap 0 disiapkan (1 `Activity`, Compose Material 3, Navigation Compose, `ViewModel` + `StateFlow`, `AppContainer`, Retrofit/OkHttp/Kotlinx Serialization, DataStore + AES-GCM Android Keystore) dan lulus `:app:testDebugUnitTest` serta `:app:assembleDebug`.
-- [x] Login/Register terhubung ke API; token disimpan terenkripsi; Dashboard membaca metrik bulan berjalan dan target prioritas dari endpoint JWT.
-- [ ] Cache offline dashboard, rincian Dashboard PRO, pemulihan sesi/refresh token otomatis Android, CRUDS, fitur PRO, dan laporan lokal diimplementasikan.
-- [ ] Fitur, keamanan, integrasi API, serta penanganan kondisi gagal diverifikasi.
+- [x] Login/Register terhubung ke API backend dengan penyimpanan token terenkripsi (AES-GCM Android Keystore), dan Dashboard inti membaca ringkasan melalui `GET /api/dashboard` (build debug terakhir sukses).
+- [ ] Refresh/pemulihan sesi otomatis Android, cache offline dashboard, rincian Dashboard PRO, CRUDS, fitur PRO lain, dan ekspor laporan lokal diimplementasikan.
+- [ ] Fitur, keamanan, integrasi API, serta penanganan kondisi gagal diverifikasi menyeluruh.
 
-Login/Register dan Dashboard inti telah terhubung serta diverifikasi terhadap backend lokal. Cache offline, rincian anggaran/pengingat PRO, pemulihan sesi/refresh otomatis Android, CRUDS, fitur PRO lain, dan laporan lokal belum diimplementasikan.
+Login/Register dan Dashboard inti telah terhubung ke backend serta lulus build debug terakhir. Refresh/pemulihan sesi otomatis, cache offline dashboard, rincian anggaran/pengingat PRO, CRUDS, fitur PRO lain, dan ekspor laporan lokal belum diimplementasikan.
 
 ## Progres
 
@@ -79,7 +79,8 @@ Login/Register dan Dashboard inti telah terhubung serta diverifikasi terhadap ba
 | 2026-11-21 | Week 1 | Repository dikembalikan ke keadaan awal untuk memulai ulang dokumentasi proyek; README diperbarui untuk merujuk SRS di Google Docs. |
 | 2026-11-25 | Week 2 | Finalisasi SRS v0.2 (role `STANDARD` & `PRO`, 6 entitas `JSONB`, 5 fitur CRUDS penuh, simpan & baca PDF/CSV lokal) beserta 19 diagram UML, Flowchart, Activity, ERD, dan RAT. |
 | 2026-12-06 | Week 3 | Penyusunan prototipe UI/UX Material You (Figcraft), pembaruan 47 model analisis SRS (Use Case UML 2.5, 36 Activity Diagram per operasi, ERD Chen, RAT PostgreSQL 16), baseline SRS v0.3, serta finalisasi & audit konsistensi SRS v0.4 (98 halaman). |
-| 2026-12-13 | Week 4 | Penyelarasan kontrak API v0.6, integrasi Login/Register, endpoint Dashboard berbasis JWT dan ringkasan PostgreSQL zona WIB, serta layar Dashboard Compose. |
+| 2026-12-13 | Week 4 | Penyelarasan kontrak API v0.4, penyusunan arsitektur & roadmap Android (`docs/ANDROID_ARCHITECTURE_ROADMAP_v0.1.md`), inisialisasi kerangka proyek Android Gradle Kotlin DSL Tahap 0, serta fondasi UI dan validasi form Login/Register. |
+| 2026-12-18 | Week 5 | Penyelarasan validasi password & kontrak API hingga `docs/API_CONTRACT_v0.6.md`, integrasi Login/Register ke backend dengan penyimpanan token terenkripsi, serta implementasi layar Dashboard inti (`GET /api/dashboard`) dengan build debug terakhir sukses. |
 
 Pedoman proyek meminta pembaruan progres sekurang-kurangnya sekali setiap minggu dan minimal 30 commit nyata. Commit akan dibuat bertahap untuk mencatat perubahan yang benar-benar dikerjakan.
 
