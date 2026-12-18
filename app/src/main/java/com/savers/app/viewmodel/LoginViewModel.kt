@@ -54,7 +54,7 @@ class LoginViewModel : ViewModel() {
     fun onSubmit() {
         val current = _uiState.value
         val emailError = AuthFormValidator.validateEmail(current.email)
-        val passwordError = AuthFormValidator.validatePassword(current.password)
+        val passwordError = AuthFormValidator.validateLoginPassword(current.password)
 
         if (emailError != null || passwordError != null) {
             _uiState.update {

@@ -4,14 +4,15 @@ package com.savers.app.viewmodel
  * Validasi form autentikasi di sisi klien mengikuti SRS Savers v0.4 dan docs/API_CONTRACT_v0.4.md:
  * - Nama lengkap: 1-100 karakter setelah trim.
  * - Email: format email valid, maksimal 150 karakter setelah trim.
- * - Kata sandi: 8-72 karakter (batas bcrypt).
+ * - Kata sandi Register: minimal 8 karakter Unicode, maksimal 72 byte UTF-8 (batas bcrypt).
+ * - Kata sandi Login: wajib diisi (tanpa batas minimum registrasi).
  * - Konfirmasi kata sandi: wajib sama dengan kata sandi.
  */
 object AuthFormValidator {
     const val NAME_MAX_LENGTH = 100
     const val EMAIL_MAX_LENGTH = 150
-    const val PASSWORD_MIN_LENGTH = 8
-    const val PASSWORD_MAX_LENGTH = 72
+    const val PASSWORD_MIN_UNICODE_CHARS = 8
+    const val PASSWORD_MAX_UTF8_BYTES = 72
 
     private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
@@ -34,11 +35,23 @@ object AuthFormValidator {
         }
     }
 
-    fun validatePassword(password: String): String? {
+    fun validateLoginPassword(password: String): String? {
+        return if (password.isEmpty()) {
+            "Kata sandi wajib diisi."
+        } else {
+            null
+        }
+    }
+
+    fun validateRegistrationPassword(password: String): String? {
+        val unicodeCharCount = password.codePointCount(0, password.length)
+        val utf8ByteCount = password.toByteArray(Charsets.UTF_8).size
         return when {
             password.isEmpty() -> "Kata sandi wajib diisi."
-            password.length < PASSWORD_MIN_LENGTH -> "Kata sandi minimal $PASSWORD_MIN_LENGTH karakter."
-            password.length > PASSWORD_MAX_LENGTH -> "Kata sandi maksimal $PASSWORD_MAX_LENGTH karakter."
+            unicodeCharCount < PASSWORD_MIN_UNICODE_CHARS ->
+                "Kata sandi minimal $PASSWORD_MIN_UNICODE_CHARS karakter."
+            utf8ByteCount > PASSWORD_MAX_UTF8_BYTES ->
+                "Kata sandi maksimal $PASSWORD_MAX_UTF8_BYTES byte UTF-8."
             else -> null
         }
     }

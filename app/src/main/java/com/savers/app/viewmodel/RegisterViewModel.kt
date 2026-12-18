@@ -87,7 +87,7 @@ class RegisterViewModel : ViewModel() {
         val current = _uiState.value
         val nameError = AuthFormValidator.validateName(current.name)
         val emailError = AuthFormValidator.validateEmail(current.email)
-        val passwordError = AuthFormValidator.validatePassword(current.password)
+        val passwordError = AuthFormValidator.validateRegistrationPassword(current.password)
         val confirmPasswordError = AuthFormValidator.validateConfirmPassword(
             password = current.password,
             confirmPassword = current.confirmPassword,
