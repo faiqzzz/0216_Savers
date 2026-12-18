@@ -9,7 +9,7 @@ Repository ini digunakan untuk Project Akhir mata kuliah Pengembangan Aplikasi M
 - [SRS Savers — Google Docs](https://docs.google.com/document/d/15so5JyJsKTVwFuSzWbWM98Xkp1HAo5C1/edit?usp=sharing&ouid=115803387639461553803&rtpof=true&sd=true)
 - [SRS Savers v0.4 Final (PDF, 98 Halaman)](docs/SRS_Savers_v0.4.pdf)
 - [Laporan Audit Konsistensi SRS v0.4](docs/FINAL_AUDIT_REPORT.md)
-- [Kontrak REST API Savers v0.4 (Sinkron dengan `0216_API_Savers`)](docs/API_CONTRACT_v0.4.md)
+- [Kontrak REST API Savers v0.5 (Aktif, sinkron dengan `0216_API_Savers`)](docs/API_CONTRACT_v0.5.md) *(riwayat: [`docs/API_CONTRACT_v0.4.md`](docs/API_CONTRACT_v0.4.md))*
 - [Rancangan Arsitektur Awal & Roadmap Implementasi Android v0.1](docs/ANDROID_ARCHITECTURE_ROADMAP_v0.1.md)
 - [Design Brief UI/UX Material You (24 Layar Light & Dark Mode)](docs/UI_UX_Design_Brief_Figcraft.md)
 
@@ -23,7 +23,7 @@ Savers dirancang untuk membantu pengguna membuat target tabungan dengan nominal 
 
 - **Android UI & Navigasi:** Kotlin, Jetpack Compose Material 3, Jetpack Navigation Compose (`minSdk 26`, `compileSdk 36`, `targetSdk 36`).
 - **Arsitektur & DI:** MVVM dengan `ViewModel` + `StateFlow` dan manual dependency injection melalui `AppContainer`.
-- **Jaringan & Serialisasi:** Retrofit + OkHttp dan Kotlinx Serialization (`docs/API_CONTRACT_v0.4.md`).
+- **Jaringan & Serialisasi:** Retrofit + OkHttp dan Kotlinx Serialization (`docs/API_CONTRACT_v0.5.md`).
 - **Penyimpanan Lokal:** DataStore untuk penyimpanan lokal yang diperlukan (token dienkripsi AES-GCM memakai kunci Android Keystore) serta penyimpanan file laporan lokal PDF/CSV (`Context.filesDir/reports/`). **Room, SQLite, XML layout, dan View tradisional tidak digunakan.**
 - **Backend (repositori terpisah `0216_API_Savers`):** REST API JSON dengan Node.js/Express dan PostgreSQL cloud (6 entitas utama berelasi dengan field dinamis `JSONB`), autentikasi JWT + refresh token, serta RBAC (`STANDARD` & `PRO`).
 
