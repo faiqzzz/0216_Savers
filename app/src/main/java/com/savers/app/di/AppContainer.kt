@@ -12,8 +12,12 @@ import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.local.saversDataStore
 import com.savers.app.data.remote.ApiClientFactory
 import com.savers.app.data.remote.AuthApi
+import com.savers.app.data.remote.DashboardApi
 import com.savers.app.data.repository.AuthRepository
+import com.savers.app.data.repository.AuthUser
+import com.savers.app.data.repository.DashboardRepository
 import com.savers.app.viewmodel.AppFoundationViewModel
+import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.RegisterViewModel
 import kotlinx.serialization.json.Json
@@ -27,23 +31,21 @@ interface AppContainer {
     val preferencesDataStore: DataStore<Preferences>
     val secureTokenStorage: SecureTokenStorage
     val authRepository: AuthRepository
+    val dashboardRepository: DashboardRepository
     val appFoundationViewModelFactory: ViewModelProvider.Factory
     val loginViewModelFactory: ViewModelProvider.Factory
     val registerViewModelFactory: ViewModelProvider.Factory
+    fun dashboardViewModelFactory(user: AuthUser): ViewModelProvider.Factory
 }
 
 class DefaultAppContainer(
     private val appContext: Context,
 ) : AppContainer {
     override val json: Json by lazy { ApiClientFactory.createJson() }
-    override val okHttpClient: OkHttpClient by lazy { ApiClientFactory.createOkHttpClient() }
+    override val okHttpClient: OkHttpClient by lazy { ApiClientFactory.createOkHttpClient(secureTokenStorage) }
 
     override val retrofit: Retrofit by lazy {
-        ApiClientFactory.createRetrofit(
-            baseUrl = BuildConfig.API_BASE_URL,
-            okHttpClient = okHttpClient,
-            json = json,
-        )
+        ApiClientFactory.createRetrofit(BuildConfig.API_BASE_URL, okHttpClient, json)
     }
 
     override val preferencesDataStore: DataStore<Preferences>
@@ -57,6 +59,10 @@ class DefaultAppContainer(
         AuthRepository(retrofit.create(AuthApi::class.java), secureTokenStorage, json)
     }
 
+    override val dashboardRepository: DashboardRepository by lazy {
+        DashboardRepository(retrofit.create(DashboardApi::class.java), json)
+    }
+
     override val appFoundationViewModelFactory: ViewModelProvider.Factory by lazy {
         factory { AppFoundationViewModel(apiBaseUrl = BuildConfig.API_BASE_URL) }
     }
@@ -68,6 +74,9 @@ class DefaultAppContainer(
     override val registerViewModelFactory: ViewModelProvider.Factory by lazy {
         factory { RegisterViewModel(authRepository) }
     }
+
+    override fun dashboardViewModelFactory(user: AuthUser): ViewModelProvider.Factory =
+        factory { DashboardViewModel(user, dashboardRepository) }
 
     private inline fun <reified T : ViewModel> factory(crossinline creator: () -> T): ViewModelProvider.Factory =
         object : ViewModelProvider.Factory {

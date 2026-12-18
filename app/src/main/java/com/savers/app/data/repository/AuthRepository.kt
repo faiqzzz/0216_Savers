@@ -3,7 +3,7 @@ package com.savers.app.data.repository
 import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.remote.ApiErrorPayload
 import com.savers.app.data.remote.AuthApi
-import com.savers.app.data.remote.AuthEnvelope
+import com.savers.app.data.remote.ApiEnvelope
 import com.savers.app.data.remote.AuthSessionDto
 import com.savers.app.data.remote.LoginRequest
 import com.savers.app.data.remote.RegisterRequest
@@ -51,7 +51,7 @@ class AuthRepository(
     }
 
     private suspend fun execute(
-        request: suspend () -> Response<AuthEnvelope<AuthSessionDto>>,
+        request: suspend () -> Response<ApiEnvelope<AuthSessionDto>>,
     ): AuthResult {
         return try {
             val response = request()

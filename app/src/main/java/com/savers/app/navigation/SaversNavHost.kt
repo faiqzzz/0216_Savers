@@ -13,11 +13,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.savers.app.data.repository.AuthUser
 import com.savers.app.di.AppContainer
-import com.savers.app.ui.auth.AuthenticatedScreen
+import com.savers.app.ui.auth.DashboardScreen
 import com.savers.app.ui.auth.LoginScreen
 import com.savers.app.ui.auth.RegisterScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
 import com.savers.app.viewmodel.AppFoundationViewModel
+import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.RegisterViewModel
 
@@ -33,7 +34,7 @@ fun SaversNavHost(appContainer: AppContainer) {
             LaunchedEffect(state.authenticatedUser) {
                 state.authenticatedUser?.let { user ->
                     authenticatedUser = user
-                    navController.navigate(AppRoute.AUTHENTICATED) {
+                    navController.navigate(AppRoute.DASHBOARD) {
                         popUpTo(AppRoute.LOGIN) { inclusive = true }
                         launchSingleTop = true
                     }
@@ -55,7 +56,7 @@ fun SaversNavHost(appContainer: AppContainer) {
             LaunchedEffect(state.authenticatedUser) {
                 state.authenticatedUser?.let { user ->
                     authenticatedUser = user
-                    navController.navigate(AppRoute.AUTHENTICATED) {
+                    navController.navigate(AppRoute.DASHBOARD) {
                         popUpTo(AppRoute.LOGIN) { inclusive = true }
                         launchSingleTop = true
                     }
@@ -78,8 +79,23 @@ fun SaversNavHost(appContainer: AppContainer) {
             )
         }
 
-        composable(route = AppRoute.AUTHENTICATED) {
-            authenticatedUser?.let { user -> AuthenticatedScreen(user = user) }
+        composable(route = AppRoute.DASHBOARD) {
+            val user = authenticatedUser
+            if (user != null) {
+                val vm: DashboardViewModel = viewModel(factory = appContainer.dashboardViewModelFactory(user))
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(state.requiresLogin) {
+                    if (state.requiresLogin) {
+                        appContainer.secureTokenStorage.clearTokens()
+                        authenticatedUser = null
+                        navController.navigate(AppRoute.LOGIN) {
+                            popUpTo(AppRoute.DASHBOARD) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                DashboardScreen(state = state, onRetry = vm::refresh)
+            }
         }
 
         composable(route = AppRoute.INITIAL) {

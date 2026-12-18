@@ -7,11 +7,6 @@ import retrofit2.http.Body
 import retrofit2.http.POST
 
 @Serializable
-data class AuthEnvelope<T>(
-    @SerialName("data") val data: T,
-)
-
-@Serializable
 data class RegisterRequest(
     @SerialName("name") val name: String,
     @SerialName("email") val email: String,
@@ -44,8 +39,8 @@ data class AuthUserDto(
 
 interface AuthApi {
     @POST("auth/register")
-    suspend fun register(@Body request: RegisterRequest): Response<AuthEnvelope<AuthSessionDto>>
+    suspend fun register(@Body request: RegisterRequest): Response<ApiEnvelope<AuthSessionDto>>
 
     @POST("auth/login")
-    suspend fun login(@Body request: LoginRequest): Response<AuthEnvelope<AuthSessionDto>>
+    suspend fun login(@Body request: LoginRequest): Response<ApiEnvelope<AuthSessionDto>>
 }
