@@ -1,10 +1,16 @@
 package com.savers.app.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.savers.app.data.repository.AuthFailure
+import com.savers.app.data.repository.AuthRepository
+import com.savers.app.data.repository.AuthResult
+import com.savers.app.data.repository.AuthUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class RegisterUiState(
     val name: String = "",
@@ -19,72 +25,44 @@ data class RegisterUiState(
     val confirmPasswordError: String? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    val authenticatedUser: AuthUser? = null,
 )
 
-/**
- * ViewModel fondasi UI layar Register dengan StateFlow.
- * Belum terhubung ke endpoint backend maupun penyimpanan sesi/token.
- */
-class RegisterViewModel : ViewModel() {
-
+class RegisterViewModel(
+    private val authRepository: AuthRepository,
+) : ViewModel() {
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
 
     fun onNameChange(value: String) {
-        _uiState.update { current ->
-            current.copy(
-                name = value,
-                nameError = null,
-                errorMessage = null,
-            )
-        }
+        _uiState.update { it.copy(name = value, nameError = null, errorMessage = null) }
     }
 
     fun onEmailChange(value: String) {
-        _uiState.update { current ->
-            current.copy(
-                email = value,
-                emailError = null,
-                errorMessage = null,
-            )
-        }
+        _uiState.update { it.copy(email = value, emailError = null, errorMessage = null) }
     }
 
     fun onPasswordChange(value: String) {
-        _uiState.update { current ->
-            current.copy(
-                password = value,
-                passwordError = null,
-                confirmPasswordError = null,
-                errorMessage = null,
-            )
+        _uiState.update {
+            it.copy(password = value, passwordError = null, confirmPasswordError = null, errorMessage = null)
         }
     }
 
     fun onConfirmPasswordChange(value: String) {
-        _uiState.update { current ->
-            current.copy(
-                confirmPassword = value,
-                confirmPasswordError = null,
-                errorMessage = null,
-            )
-        }
+        _uiState.update { it.copy(confirmPassword = value, confirmPasswordError = null, errorMessage = null) }
     }
 
     fun onTogglePasswordVisibility() {
-        _uiState.update { current ->
-            current.copy(isPasswordVisible = !current.isPasswordVisible)
-        }
+        _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
     fun onToggleConfirmPasswordVisibility() {
-        _uiState.update { current ->
-            current.copy(isConfirmPasswordVisible = !current.isConfirmPasswordVisible)
-        }
+        _uiState.update { it.copy(isConfirmPasswordVisible = !it.isConfirmPasswordVisible) }
     }
 
     fun onSubmit() {
         val current = _uiState.value
+        if (current.isLoading) return
         val nameError = AuthFormValidator.validateName(current.name)
         val emailError = AuthFormValidator.validateEmail(current.email)
         val passwordError = AuthFormValidator.validateRegistrationPassword(current.password)
@@ -92,13 +70,7 @@ class RegisterViewModel : ViewModel() {
             password = current.password,
             confirmPassword = current.confirmPassword,
         )
-
-        if (
-            nameError != null ||
-            emailError != null ||
-            passwordError != null ||
-            confirmPasswordError != null
-        ) {
+        if (nameError != null || emailError != null || passwordError != null || confirmPasswordError != null) {
             _uiState.update {
                 it.copy(
                     nameError = nameError,
@@ -111,15 +83,30 @@ class RegisterViewModel : ViewModel() {
             return
         }
 
-        // Tahap fondasi UI: tidak memanggil API, tidak membuat akun palsu atau token dummy.
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (
+                val result = authRepository.register(
+                    current.name.trim(), current.email.trim(), current.password, current.confirmPassword,
+                )
+            ) {
+                is AuthResult.Success -> _uiState.update {
+                    it.copy(password = "", confirmPassword = "", isLoading = false, authenticatedUser = result.user)
+                }
+                is AuthResult.Failure -> applyFailure(result.error)
+            }
+        }
+    }
+
+    private fun applyFailure(error: AuthFailure) {
         _uiState.update {
             it.copy(
-                nameError = null,
-                emailError = null,
-                passwordError = null,
-                confirmPasswordError = null,
                 isLoading = false,
-                errorMessage = "Form valid. Pendaftaran akun belum terhubung ke backend Savers.",
+                nameError = error.fields["name"],
+                emailError = error.fields["email"],
+                passwordError = error.fields["password"],
+                confirmPasswordError = error.fields["confirm_password"],
+                errorMessage = error.message,
             )
         }
     }

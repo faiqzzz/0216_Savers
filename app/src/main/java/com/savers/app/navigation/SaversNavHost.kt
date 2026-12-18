@@ -1,13 +1,19 @@
 package com.savers.app.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.savers.app.data.repository.AuthUser
 import com.savers.app.di.AppContainer
+import com.savers.app.ui.auth.AuthenticatedScreen
 import com.savers.app.ui.auth.LoginScreen
 import com.savers.app.ui.auth.RegisterScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
@@ -16,66 +22,70 @@ import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.RegisterViewModel
 
 @Composable
-fun SaversNavHost(
-    appContainer: AppContainer,
-) {
+fun SaversNavHost(appContainer: AppContainer) {
     val navController = rememberNavController()
+    var authenticatedUser by remember { mutableStateOf<AuthUser?>(null) }
 
-    NavHost(
-        navController = navController,
-        startDestination = AppRoute.LOGIN,
-    ) {
+    NavHost(navController = navController, startDestination = AppRoute.LOGIN) {
         composable(route = AppRoute.LOGIN) {
-            val loginViewModel: LoginViewModel = viewModel(
-                factory = appContainer.loginViewModelFactory,
-            )
-            val uiState by loginViewModel.uiState.collectAsStateWithLifecycle()
-
-            LoginScreen(
-                uiState = uiState,
-                onEmailChange = loginViewModel::onEmailChange,
-                onPasswordChange = loginViewModel::onPasswordChange,
-                onTogglePasswordVisibility = loginViewModel::onTogglePasswordVisibility,
-                onSubmit = loginViewModel::onSubmit,
-                onNavigateToRegister = {
-                    navController.navigate(AppRoute.REGISTER) {
+            val vm: LoginViewModel = viewModel(factory = appContainer.loginViewModelFactory)
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(state.authenticatedUser) {
+                state.authenticatedUser?.let { user ->
+                    authenticatedUser = user
+                    navController.navigate(AppRoute.AUTHENTICATED) {
+                        popUpTo(AppRoute.LOGIN) { inclusive = true }
                         launchSingleTop = true
                     }
-                },
+                }
+            }
+            LoginScreen(
+                uiState = state,
+                onEmailChange = vm::onEmailChange,
+                onPasswordChange = vm::onPasswordChange,
+                onTogglePasswordVisibility = vm::onTogglePasswordVisibility,
+                onSubmit = vm::onSubmit,
+                onNavigateToRegister = { navController.navigate(AppRoute.REGISTER) { launchSingleTop = true } },
             )
         }
 
         composable(route = AppRoute.REGISTER) {
-            val registerViewModel: RegisterViewModel = viewModel(
-                factory = appContainer.registerViewModelFactory,
-            )
-            val uiState by registerViewModel.uiState.collectAsStateWithLifecycle()
-
+            val vm: RegisterViewModel = viewModel(factory = appContainer.registerViewModelFactory)
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(state.authenticatedUser) {
+                state.authenticatedUser?.let { user ->
+                    authenticatedUser = user
+                    navController.navigate(AppRoute.AUTHENTICATED) {
+                        popUpTo(AppRoute.LOGIN) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
             RegisterScreen(
-                uiState = uiState,
-                onNameChange = registerViewModel::onNameChange,
-                onEmailChange = registerViewModel::onEmailChange,
-                onPasswordChange = registerViewModel::onPasswordChange,
-                onConfirmPasswordChange = registerViewModel::onConfirmPasswordChange,
-                onTogglePasswordVisibility = registerViewModel::onTogglePasswordVisibility,
-                onToggleConfirmPasswordVisibility = registerViewModel::onToggleConfirmPasswordVisibility,
-                onSubmit = registerViewModel::onSubmit,
+                uiState = state,
+                onNameChange = vm::onNameChange,
+                onEmailChange = vm::onEmailChange,
+                onPasswordChange = vm::onPasswordChange,
+                onConfirmPasswordChange = vm::onConfirmPasswordChange,
+                onTogglePasswordVisibility = vm::onTogglePasswordVisibility,
+                onToggleConfirmPasswordVisibility = vm::onToggleConfirmPasswordVisibility,
+                onSubmit = vm::onSubmit,
                 onNavigateToLogin = {
                     if (!navController.popBackStack(route = AppRoute.LOGIN, inclusive = false)) {
-                        navController.navigate(AppRoute.LOGIN) {
-                            launchSingleTop = true
-                        }
+                        navController.navigate(AppRoute.LOGIN) { launchSingleTop = true }
                     }
                 },
             )
         }
 
+        composable(route = AppRoute.AUTHENTICATED) {
+            authenticatedUser?.let { user -> AuthenticatedScreen(user = user) }
+        }
+
         composable(route = AppRoute.INITIAL) {
-            val foundationViewModel: AppFoundationViewModel = viewModel(
-                factory = appContainer.appFoundationViewModelFactory,
-            )
-            val uiState by foundationViewModel.uiState.collectAsStateWithLifecycle()
-            InitialFoundationScreen(uiState = uiState)
+            val vm: AppFoundationViewModel = viewModel(factory = appContainer.appFoundationViewModelFactory)
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            InitialFoundationScreen(uiState = state)
         }
     }
 }

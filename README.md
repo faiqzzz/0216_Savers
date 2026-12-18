@@ -37,10 +37,11 @@ app/src/main/java/com/savers/app/
 ├── MainActivity.kt                    # Satu-satunya Activity (Jetpack Compose)
 ├── di/AppContainer.kt                 # Kontainer manual DI
 ├── data/
-│   ├── remote/                        # ApiClientFactory (Retrofit/OkHttp/Kotlinx) & ApiEnvelope
+│   ├── remote/                        # AuthApi/DTO, ApiClientFactory (Retrofit/OkHttp/Kotlinx) & ApiEnvelope
+│   ├── repository/                    # AuthRepository (API auth, error mapping, penyimpanan sesi)
 │   └── local/                         # AppDataStore, AndroidKeystoreCrypto (AES-GCM), SecureTokenStorage
-├── viewmodel/                         # AuthFormValidator, LoginViewModel, RegisterViewModel, AppFoundationViewModel (StateFlow)
-├── navigation/                        # AppRoute & SaversNavHost (Login <-> Register via Navigation Compose)
+├── viewmodel/                         # Validasi dan ViewModel autentikasi (StateFlow)
+├── navigation/                        # AppRoute & SaversNavHost (auth -> layar sesi)
 └── ui/
     ├── theme/                         # Theme Material 3 (Color, Type, Theme)
     ├── auth/                          # AuthComponents, LoginScreen, RegisterScreen (stateless)
@@ -64,11 +65,11 @@ Konfigurasi `API_BASE_URL` default lokal berada di `gradle.properties` (`http://
 - [x] Prototipe UI/UX Material You (24 layar Light & Dark Mode) dan brief desain dirancang.
 - [x] Kontrak REST API v0.4 diselaraskan di repositori Android dan rancangan arsitektur awal serta roadmap implementasi Android disusun.
 - [x] Kerangka awal proyek Android Gradle Kotlin DSL Tahap 0 disiapkan (1 `Activity`, Compose Material 3, Navigation Compose, `ViewModel` + `StateFlow`, `AppContainer`, Retrofit/OkHttp/Kotlinx Serialization, DataStore + AES-GCM Android Keystore) dan lulus `:app:testDebugUnitTest` serta `:app:assembleDebug`.
-- [x] Fondasi UI Login dan Register disiapkan (Jetpack Compose Material 3, validasi form sesuai SRS v0.4, `ViewModel` + `StateFlow`, perpindahan Login ↔ Register via Navigation Compose; belum terhubung ke backend/penyimpanan token) dan lulus `:app:assembleDebug`.
-- [ ] Fitur aplikasi Android (autentikasi end-to-end, dashboard, CRUDS, fitur PRO, dan laporan lokal) diimplementasikan.
+- [x] Login dan Register terhubung ke endpoint REST API; respons, validasi server, loading/error state ditangani, token disimpan melalui DataStore terenkripsi AES-GCM/Android Keystore, dan sesi berhasil membuka layar konfirmasi autentikasi.
+- [ ] Dashboard, pemulihan sesi otomatis/refresh token Android, CRUDS, fitur PRO, dan laporan lokal diimplementasikan.
 - [ ] Fitur, keamanan, integrasi API, serta penanganan kondisi gagal diverifikasi.
 
-Autentikasi ke backend, penyimpanan token/sesi, dashboard, CRUDS, fitur PRO, dan laporan lokal belum diimplementasikan. Checklist ini akan diperbarui sesuai pekerjaan yang benar-benar selesai.
+Login/Register end-to-end telah terhubung dan diverifikasi terhadap backend lokal. Layar setelah login masih berupa konfirmasi sementara; dashboard, pemulihan sesi otomatis/refresh token di Android, CRUDS, fitur PRO, dan laporan lokal belum diimplementasikan.
 
 ## Progres
 
@@ -78,7 +79,7 @@ Autentikasi ke backend, penyimpanan token/sesi, dashboard, CRUDS, fitur PRO, dan
 | 2026-11-21 | Week 1 | Repository dikembalikan ke keadaan awal untuk memulai ulang dokumentasi proyek; README diperbarui untuk merujuk SRS di Google Docs. |
 | 2026-11-25 | Week 2 | Finalisasi SRS v0.2 (role `STANDARD` & `PRO`, 6 entitas `JSONB`, 5 fitur CRUDS penuh, simpan & baca PDF/CSV lokal) beserta 19 diagram UML, Flowchart, Activity, ERD, dan RAT. |
 | 2026-12-06 | Week 3 | Penyusunan prototipe UI/UX Material You (Figcraft), pembaruan 47 model analisis SRS (Use Case UML 2.5, 36 Activity Diagram per operasi, ERD Chen, RAT PostgreSQL 16), baseline SRS v0.3, serta finalisasi & audit konsistensi SRS v0.4 (98 halaman). |
-| 2026-12-13 | Week 4 | Penyelarasan salinan `docs/API_CONTRACT_v0.4.md`, penyusunan rancangan arsitektur & roadmap Android (`docs/ANDROID_ARCHITECTURE_ROADMAP_v0.1.md`), inisialisasi kerangka awal proyek Android Gradle Kotlin DSL Tahap 0, serta penambahan fondasi UI & validasi form Login/Register (Compose Material 3, Navigation Compose, MVVM + `StateFlow`, lulus `:app:assembleDebug`). |
+| 2026-12-13 | Week 4 | Penyelarasan kontrak API, kerangka Android, fondasi Login/Register, lalu integrasi autentikasi terhadap API lokal dengan penyimpanan token terenkripsi dan penanganan respons server. |
 
 Pedoman proyek meminta pembaruan progres sekurang-kurangnya sekali setiap minggu dan minimal 30 commit nyata. Commit akan dibuat bertahap untuk mencatat perubahan yang benar-benar dikerjakan.
 
