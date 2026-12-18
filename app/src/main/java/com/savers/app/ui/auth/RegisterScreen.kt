@@ -81,7 +81,8 @@ fun RegisterScreen(
         AuthPasswordField(
             value = uiState.password,
             onValueChange = onPasswordChange,
-            label = "Kata Sandi (8–72 karakter)",
+            label = "Kata Sandi",
+            helperText = "Minimal 8 karakter, maksimal 72 byte UTF-8.",
             isPasswordVisible = uiState.isPasswordVisible,
             onTogglePasswordVisibility = onTogglePasswordVisibility,
             errorMessage = uiState.passwordError,

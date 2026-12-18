@@ -200,13 +200,15 @@ fun AuthPasswordField(
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
+    helperText: String? = null,
 ) {
+    val supportingMessage = errorMessage ?: helperText
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(text = label) },
         isError = errorMessage != null,
-        supportingText = errorMessage?.let { message ->
+        supportingText = supportingMessage?.let { message ->
             { Text(text = message) }
         },
         singleLine = true,
