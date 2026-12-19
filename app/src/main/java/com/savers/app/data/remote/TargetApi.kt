@@ -2,10 +2,13 @@ package com.savers.app.data.remote
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 @Serializable
@@ -29,6 +32,7 @@ data class SavingTargetDto(
     @SerialName("progress_percentage") val progressPercentage: Double,
     @SerialName("deadline") val deadline: String,
     @SerialName("status") val status: String,
+    @SerialName("custom_fields") val customFields: JsonObject = JsonObject(emptyMap()),
 )
 
 @Serializable
@@ -37,6 +41,16 @@ data class CreateTargetRequest(
     @SerialName("title") val title: String,
     @SerialName("target_amount") val targetAmount: String,
     @SerialName("deadline") val deadline: String,
+    @SerialName("custom_fields") val customFields: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+data class UpdateTargetRequest(
+    @SerialName("category_id") val categoryId: String,
+    @SerialName("title") val title: String,
+    @SerialName("target_amount") val targetAmount: String,
+    @SerialName("deadline") val deadline: String,
+    @SerialName("status") val status: String,
     @SerialName("custom_fields") val customFields: Map<String, String> = emptyMap(),
 )
 
@@ -56,4 +70,10 @@ interface TargetApi {
 
     @POST("targets")
     suspend fun createTarget(@Body request: CreateTargetRequest): Response<ApiEnvelope<SavingTargetDto>>
+
+    @PUT("targets/{id}")
+    suspend fun updateTarget(
+        @Path("id") id: String,
+        @Body request: UpdateTargetRequest,
+    ): Response<ApiEnvelope<SavingTargetDto>>
 }

@@ -3,6 +3,7 @@ package com.savers.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.savers.app.data.remote.CreateTargetRequest
+import com.savers.app.data.remote.UpdateTargetRequest
 import com.savers.app.data.repository.AuthUser
 import com.savers.app.data.repository.SavingCategory
 import com.savers.app.data.repository.SavingTarget
@@ -18,18 +19,24 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 data class TargetFormUiState(
+    val editingTargetId: String? = null,
     val title: String = "",
     val categoryId: String? = null,
     val targetAmount: String = "",
     val deadline: String = "",
+    val originalDeadline: String? = null,
+    val status: String = "ACTIVE",
     val customKey: String = "",
     val customValue: String = "",
     val titleError: String? = null,
     val categoryError: String? = null,
     val amountError: String? = null,
     val deadlineError: String? = null,
+    val statusError: String? = null,
     val customFieldError: String? = null,
-)
+) {
+    val isEditMode: Boolean get() = editingTargetId != null
+}
 
 data class TargetsUiState(
     val user: AuthUser,
@@ -85,11 +92,32 @@ class TargetsViewModel(
         val firstCategory = _uiState.value.categories.firstOrNull()?.id
         _uiState.update { it.copy(isCreateDialogVisible = true, formErrorMessage = null, form = TargetFormUiState(categoryId = firstCategory)) }
     }
+    fun onOpenEdit(target: SavingTarget) {
+        val firstCustom = target.customFields.entries.firstOrNull()
+        _uiState.update {
+            it.copy(
+                isCreateDialogVisible = true,
+                formErrorMessage = null,
+                form = TargetFormUiState(
+                    editingTargetId = target.id,
+                    title = target.title,
+                    categoryId = target.categoryId,
+                    targetAmount = target.targetAmount,
+                    deadline = target.deadline,
+                    originalDeadline = target.deadline,
+                    status = target.status,
+                    customKey = firstCustom?.key.orEmpty(),
+                    customValue = firstCustom?.value.orEmpty(),
+                ),
+            )
+        }
+    }
     fun onCloseCreate() { _uiState.update { it.copy(isCreateDialogVisible = false, formErrorMessage = null) } }
     fun onTitleChange(value: String) = _uiState.update { it.copy(form = it.form.copy(title = value, titleError = null), formErrorMessage = null) }
     fun onCategoryChange(value: String) = _uiState.update { it.copy(form = it.form.copy(categoryId = value, categoryError = null), formErrorMessage = null) }
     fun onAmountChange(value: String) = _uiState.update { it.copy(form = it.form.copy(targetAmount = value, amountError = null), formErrorMessage = null) }
     fun onDeadlineChange(value: String) = _uiState.update { it.copy(form = it.form.copy(deadline = value, deadlineError = null), formErrorMessage = null) }
+    fun onStatusChange(value: String) = _uiState.update { it.copy(form = it.form.copy(status = value, statusError = null), formErrorMessage = null) }
     fun onCustomKeyChange(value: String) = _uiState.update { it.copy(form = it.form.copy(customKey = value, customFieldError = null), formErrorMessage = null) }
     fun onCustomValueChange(value: String) = _uiState.update { it.copy(form = it.form.copy(customValue = value, customFieldError = null), formErrorMessage = null) }
 
@@ -102,9 +130,11 @@ class TargetsViewModel(
         val amount = form.targetAmount.trim().replace(',', '.')
         val amountValue = amount.toBigDecimalOrNull()
         val amountError = if (amountValue == null || amountValue <= BigDecimal.ZERO || amountValue.scale().coerceAtLeast(0) > 2 || amountValue > BigDecimal("9999999999999.99")) "Masukkan nominal lebih dari Rp0, maksimal dua desimal." else null
-        val deadline = runCatching { LocalDate.parse(form.deadline.trim()) }.getOrNull()
+        val trimmedDeadline = form.deadline.trim()
+        val deadline = runCatching { LocalDate.parse(trimmedDeadline) }.getOrNull()
         val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
-        val deadlineError = if (deadline == null || deadline.isBefore(today)) "Gunakan tanggal hari ini atau setelahnya (YYYY-MM-DD)." else null
+        val isDeadlineUnchanged = form.isEditMode && trimmedDeadline == form.originalDeadline
+        val deadlineError = if (deadline == null || (!isDeadlineUnchanged && deadline.isBefore(today))) "Gunakan tanggal hari ini atau setelahnya (YYYY-MM-DD)." else null
         val key = form.customKey.trim()
         val value = form.customValue.trim()
         val customFieldError = if (key.isEmpty() xor value.isEmpty()) "Isi nama dan nilai field dinamis, atau kosongkan keduanya." else null
@@ -116,14 +146,42 @@ class TargetsViewModel(
         val customFields = if (key.isEmpty()) emptyMap() else mapOf(key to value)
         viewModelScope.launch {
             _uiState.update { it.copy(isCreating = true, formErrorMessage = null) }
-            when (val result = repository.createTarget(CreateTargetRequest(form.categoryId!!, form.title.trim(), normalizedAmount, deadline!!.toString(), customFields))) {
+            val result = if (form.editingTargetId == null) {
+                repository.createTarget(CreateTargetRequest(form.categoryId!!, form.title.trim(), normalizedAmount, deadline!!.toString(), customFields))
+            } else {
+                repository.updateTarget(
+                    id = form.editingTargetId,
+                    request = UpdateTargetRequest(form.categoryId!!, form.title.trim(), normalizedAmount, deadline!!.toString(), form.status, customFields),
+                )
+            }
+            when (result) {
                 is TargetResult.Success -> {
-                    _uiState.update { it.copy(isCreating = false, isCreateDialogVisible = false, targets = listOf(result.data) + it.targets) }
+                    _uiState.update { current ->
+                        val updatedList = if (form.editingTargetId == null) {
+                            listOf(result.data) + current.targets
+                        } else {
+                            current.targets.map { if (it.id == result.data.id) result.data else it }
+                        }
+                        current.copy(isCreating = false, isCreateDialogVisible = false, targets = updatedList)
+                    }
                     refresh()
                 }
                 is TargetResult.Failure -> {
                     val error = result.error
-                    _uiState.update { current -> current.copy(isCreating = false, formErrorMessage = error.message, form = current.form.copy(titleError = error.fields["title"], categoryError = error.fields["category_id"], amountError = error.fields["target_amount"], deadlineError = error.fields["deadline"], customFieldError = error.fields["custom_fields"])) }
+                    _uiState.update { current ->
+                        current.copy(
+                            isCreating = false,
+                            formErrorMessage = error.message,
+                            form = current.form.copy(
+                                titleError = error.fields["title"],
+                                categoryError = error.fields["category_id"],
+                                amountError = error.fields["target_amount"],
+                                deadlineError = error.fields["deadline"],
+                                statusError = error.fields["status"],
+                                customFieldError = error.fields["custom_fields"],
+                            ),
+                        )
+                    }
                 }
             }
         }

@@ -53,11 +53,13 @@ fun TargetsScreen(
     onStatusFilterChange: (String?) -> Unit,
     onRefresh: () -> Unit,
     onOpenCreate: () -> Unit,
+    onOpenEdit: (SavingTarget) -> Unit,
     onCloseCreate: () -> Unit,
     onTitleChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onAmountChange: (String) -> Unit,
     onDeadlineChange: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
     onCustomKeyChange: (String) -> Unit,
     onCustomValueChange: (String) -> Unit,
     onSaveTarget: () -> Unit,
@@ -100,27 +102,30 @@ fun TargetsScreen(
                 }
             } else {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(state.targets, key = { it.id }) { target -> TargetCard(target) }
+                    items(state.targets, key = { it.id }) { target -> TargetCard(target = target, onEdit = { onOpenEdit(target) }) }
                 }
             }
         }
     }
     if (state.isCreateDialogVisible) {
-        CreateTargetDialog(state, onCloseCreate, onTitleChange, onCategoryChange, onAmountChange, onDeadlineChange, onCustomKeyChange, onCustomValueChange, onSaveTarget)
+        TargetFormDialog(state, onCloseCreate, onTitleChange, onCategoryChange, onAmountChange, onDeadlineChange, onStatusChange, onCustomKeyChange, onCustomValueChange, onSaveTarget)
     }
 }
 
 @Composable
-private fun TargetCard(target: SavingTarget) {
+private fun TargetCard(target: SavingTarget, onEdit: () -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(target.title, style = MaterialTheme.typography.titleMedium)
                     Text(target.categoryName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Surface(color = if (target.status == "ACTIVE") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(50)) {
-                    Text(target.status.toUiStatus(), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = if (target.status == "ACTIVE") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(50)) {
+                        Text(target.status.toUiStatus(), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+                    }
+                    TextButton(onClick = onEdit) { Text("Edit") }
                 }
             }
             Text("${formatRupiah(target.currentAmount)} dari ${formatRupiah(target.targetAmount)}", style = MaterialTheme.typography.bodyMedium)
@@ -134,13 +139,14 @@ private fun TargetCard(target: SavingTarget) {
 }
 
 @Composable
-private fun CreateTargetDialog(
+private fun TargetFormDialog(
     state: TargetsUiState,
     onDismiss: () -> Unit,
     onTitleChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onAmountChange: (String) -> Unit,
     onDeadlineChange: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
     onCustomKeyChange: (String) -> Unit,
     onCustomValueChange: (String) -> Unit,
     onSave: () -> Unit,
@@ -149,7 +155,7 @@ private fun CreateTargetDialog(
     val selectedCategory = state.categories.firstOrNull { it.id == state.form.categoryId }
     AlertDialog(
         onDismissRequest = { if (!state.isCreating) onDismiss() },
-        title = { Text("Buat target tabungan") },
+        title = { Text(if (state.form.isEditMode) "Edit target tabungan" else "Buat target tabungan") },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = state.form.title, onValueChange = onTitleChange, label = { Text("Nama target") }, singleLine = true, isError = state.form.titleError != null, supportingText = state.form.titleError?.let { { Text(it) } })
@@ -162,6 +168,14 @@ private fun CreateTargetDialog(
                 state.form.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 OutlinedTextField(value = state.form.targetAmount, onValueChange = onAmountChange, label = { Text("Nominal target (Rp)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, isError = state.form.amountError != null, supportingText = state.form.amountError?.let { { Text(it) } })
                 OutlinedTextField(value = state.form.deadline, onValueChange = onDeadlineChange, label = { Text("Tenggat (YYYY-MM-DD)") }, singleLine = true, isError = state.form.deadlineError != null, supportingText = state.form.deadlineError?.let { { Text(it) } })
+                if (state.form.isEditMode) {
+                    Text("Status target", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = state.form.status == "ACTIVE", onClick = { onStatusChange("ACTIVE") }, label = { Text("Aktif") })
+                        FilterChip(selected = state.form.status == "PAUSED", onClick = { onStatusChange("PAUSED") }, label = { Text("Dijeda") })
+                    }
+                    state.form.statusError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
                 Text("Field dinamis (opsional)", style = MaterialTheme.typography.labelLarge)
                 OutlinedTextField(value = state.form.customKey, onValueChange = onCustomKeyChange, label = { Text("Nama field, mis. Prioritas") }, singleLine = true)
                 OutlinedTextField(value = state.form.customValue, onValueChange = onCustomValueChange, label = { Text("Nilai field, mis. Tinggi") }, singleLine = true)
@@ -169,7 +183,12 @@ private fun CreateTargetDialog(
                 state.formErrorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             }
         },
-        confirmButton = { Button(onClick = onSave, enabled = !state.isCreating && state.categories.isNotEmpty()) { if (state.isCreating) CircularProgressIndicator() else Text("Simpan target") } },
+        confirmButton = {
+            Button(onClick = onSave, enabled = !state.isCreating && (state.categories.isNotEmpty() || state.form.categoryId != null)) {
+                if (state.isCreating) CircularProgressIndicator()
+                else Text(if (state.form.isEditMode) "Simpan perubahan" else "Simpan target")
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !state.isCreating) { Text("Batal") } },
     )
 }

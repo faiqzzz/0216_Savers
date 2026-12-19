@@ -45,7 +45,7 @@ app/src/main/java/com/savers/app/
 └── ui/
     ├── theme/                         # Theme Material 3 (Color, Type, Theme)
     ├── auth/                          # Login/Register dan Dashboard Compose
-    ├── targets/                       # TargetsScreen (daftar, cari/filter, dan form buat target)
+    ├── targets/                       # TargetsScreen (daftar, cari/filter, buat & edit target)
     └── initial/InitialFoundationScreen.kt
 ```
 
@@ -67,11 +67,11 @@ Konfigurasi `API_BASE_URL` default lokal berada di `gradle.properties` (`http://
 - [x] Kontrak REST API diselaraskan hingga [`docs/API_CONTRACT_v0.6.md`](docs/API_CONTRACT_v0.6.md) dan rancangan arsitektur awal serta roadmap implementasi Android disusun.
 - [x] Kerangka awal proyek Android Gradle Kotlin DSL Tahap 0 disiapkan (1 `Activity`, Compose Material 3, Navigation Compose, `ViewModel` + `StateFlow`, `AppContainer`, Retrofit/OkHttp/Kotlinx Serialization, DataStore + AES-GCM Android Keystore) dan lulus `:app:testDebugUnitTest` serta `:app:assembleDebug`.
 - [x] Login/Register terhubung ke API backend dengan penyimpanan token terenkripsi (AES-GCM Android Keystore), dan Dashboard inti membaca ringkasan melalui `GET /api/dashboard` (build debug terakhir sukses).
-- [x] Baca kategori tabungan (`GET /api/categories`), daftar/cari/filter/detail target (`GET /api/targets`, `GET /api/targets/{id}`), dan pembuatan target tabungan (`POST /api/targets`) terhubung dan diverifikasi di emulator Android.
-- [ ] Edit dan hapus target tabungan, CRUDS lengkap (Kategori, Transaksi, Rencana Berkala, Anggaran Bulanan), refresh/pemulihan sesi otomatis Android, cache offline dashboard, rincian Dashboard PRO, serta ekspor laporan lokal diimplementasikan.
+- [x] Baca kategori tabungan (`GET /api/categories`), daftar/cari/filter/detail target (`GET /api/targets`, `GET /api/targets/{id}`), pembuatan (`POST /api/targets`), dan edit target tabungan (`PUT /api/targets/{id}`) terhubung di backend dan Android.
+- [ ] Hapus target tabungan (`DELETE /api/targets/{id}`), CRUDS lengkap (Kategori, Transaksi, Rencana Berkala, Anggaran Bulanan), refresh/pemulihan sesi otomatis Android, cache offline dashboard, rincian Dashboard PRO, serta ekspor laporan lokal diimplementasikan.
 - [ ] Fitur, keamanan, integrasi API, serta penanganan kondisi gagal diverifikasi menyeluruh.
 
-Login/Register, Dashboard inti, baca kategori, serta daftar/cari/filter/detail dan pembuatan target tabungan telah terhubung serta diverifikasi di emulator. Edit dan hapus target, CRUDS lengkap, refresh/pemulihan sesi otomatis, cache offline dashboard, rincian anggaran/pengingat PRO, dan ekspor laporan lokal belum diimplementasikan.
+Login/Register, Dashboard inti, baca kategori, serta daftar/cari/filter/detail, buat, dan edit target tabungan telah diimplementasikan (alur buat target telah diverifikasi di emulator; alur edit target telah lulus build debug dan menunggu uji manual di emulator). Hapus target, CRUDS lengkap, refresh/pemulihan sesi otomatis, cache offline dashboard, rincian anggaran/pengingat PRO, dan ekspor laporan lokal belum diimplementasikan.
 
 ## Progres
 
@@ -83,7 +83,7 @@ Login/Register, Dashboard inti, baca kategori, serta daftar/cari/filter/detail d
 | 2026-12-06 | Week 3 | Penyusunan prototipe UI/UX Material You (Figcraft), pembaruan 47 model analisis SRS (Use Case UML 2.5, 36 Activity Diagram per operasi, ERD Chen, RAT PostgreSQL 16), baseline SRS v0.3, serta finalisasi & audit konsistensi SRS v0.4 (98 halaman). |
 | 2026-12-13 | Week 4 | Penyelarasan kontrak API v0.4, penyusunan arsitektur & roadmap Android (`docs/ANDROID_ARCHITECTURE_ROADMAP_v0.1.md`), inisialisasi kerangka proyek Android Gradle Kotlin DSL Tahap 0, serta fondasi UI dan validasi form Login/Register. |
 | 2026-12-18 | Week 5 | Penyelarasan validasi password & kontrak API hingga `docs/API_CONTRACT_v0.6.md`, integrasi Login/Register ke backend dengan penyimpanan token terenkripsi, serta implementasi layar Dashboard inti (`GET /api/dashboard`) dengan build debug terakhir sukses. |
-| 2026-12-19 | Week 5 | Implementasi baca kategori (`GET /api/categories`) serta daftar/cari/filter/detail dan pembuatan target tabungan (`GET/POST /api/targets`) pada backend dan layar Target Tabungan Android; terverifikasi di emulator (empty state, kategori `Dana Darurat`, pembuatan target Rp4.000.000 berstatus Aktif, progres 0%). |
+| 2026-12-19 | Week 5 | Implementasi baca kategori (`GET /api/categories`) serta daftar/cari/filter/detail, pembuatan (`POST /api/targets`), dan edit target tabungan (`PUT /api/targets/{id}`) pada backend dan layar Target Tabungan Android (alur buat target terverifikasi di emulator; edit target lulus tes backend & build debug Android). |
 
 Pedoman proyek meminta pembaruan progres sekurang-kurangnya sekali setiap minggu dan minimal 30 commit nyata. Commit akan dibuat bertahap untuk mencatat perubahan yang benar-benar dikerjakan.
 

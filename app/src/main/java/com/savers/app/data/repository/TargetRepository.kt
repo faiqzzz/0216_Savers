@@ -6,10 +6,12 @@ import com.savers.app.data.remote.CategoryDto
 import com.savers.app.data.remote.CreateTargetRequest
 import com.savers.app.data.remote.SavingTargetDto
 import com.savers.app.data.remote.TargetApi
+import com.savers.app.data.remote.UpdateTargetRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.Response
 import java.io.IOException
 
@@ -25,6 +27,7 @@ data class SavingTarget(
     val progressPercentage: Float,
     val deadline: String,
     val status: String,
+    val customFields: Map<String, String> = emptyMap(),
 )
 
 sealed interface TargetResult<out T> {
@@ -47,6 +50,9 @@ class TargetRepository(
 
     suspend fun createTarget(request: CreateTargetRequest): TargetResult<SavingTarget> =
         execute({ api.createTarget(request) }) { it.toModel() }
+
+    suspend fun updateTarget(id: String, request: UpdateTargetRequest): TargetResult<SavingTarget> =
+        execute({ api.updateTarget(id, request) }) { it.toModel() }
 
     private suspend fun <Dto, Model> execute(
         request: suspend () -> Response<ApiEnvelope<Dto>>,
@@ -76,7 +82,18 @@ class TargetRepository(
     }
 
     private fun SavingTargetDto.toModel() = SavingTarget(
-        id, categoryId, categoryName, title, targetAmount, currentAmount, remainingAmount,
-        progressPercentage.toFloat().coerceIn(0f, 100f), deadline, status,
+        id = id,
+        categoryId = categoryId,
+        categoryName = categoryName,
+        title = title,
+        targetAmount = targetAmount,
+        currentAmount = currentAmount,
+        remainingAmount = remainingAmount,
+        progressPercentage = progressPercentage.toFloat().coerceIn(0f, 100f),
+        deadline = deadline,
+        status = status,
+        customFields = customFields.entries.associate { (key, element) ->
+            key to ((element as? JsonPrimitive)?.content ?: element.toString())
+        },
     )
 }
