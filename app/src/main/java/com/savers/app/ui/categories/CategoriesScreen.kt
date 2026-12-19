@@ -1,5 +1,7 @@
 package com.savers.app.ui.categories
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -28,8 +31,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.repository.CategoryItem
 import com.savers.app.viewmodel.CategoriesUiState
@@ -164,16 +172,32 @@ fun CategoriesScreen(
 
 @Composable
 private fun CategoryCard(item: CategoryItem, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val savedColor = parseRgbHexColor(item.colorHex)
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(item.name, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        if (item.isDefault) "Kategori bawaan (baca-saja)" else "Kategori pribadi",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (savedColor != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(savedColor)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(item.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (item.isDefault) "Kategori bawaan (baca-saja)" else "Kategori pribadi",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 Surface(
                     color = if (item.isDefault) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer,
@@ -205,6 +229,19 @@ private fun CategoryFormDialog(
     onSave: () -> Unit,
 ) {
     val form = state.form
+    var isCustomPickerOpen by remember { mutableStateOf(false) }
+
+    if (isCustomPickerOpen) {
+        CustomHsvColorPickerDialog(
+            initialHex = form.colorHex.ifBlank { null },
+            onDismiss = { isCustomPickerOpen = false },
+            onConfirmHex = { hex ->
+                onColorChange(hex)
+                isCustomPickerOpen = false
+            },
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (form.isEditMode) "Edit kategori pribadi" else "Tambah kategori pribadi") },
@@ -232,15 +269,11 @@ private fun CategoryFormDialog(
                     form.typeError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
 
-                OutlinedTextField(
-                    value = form.colorHex,
-                    onValueChange = onColorChange,
-                    label = { Text("Kode warna hex (opsional)") },
-                    placeholder = { Text("Contoh: #0F766E") },
-                    isError = form.colorError != null,
-                    supportingText = form.colorError?.let { { Text(it) } },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                CategoryColorSelector(
+                    selectedHex = form.colorHex,
+                    errorText = form.colorError,
+                    onSelectHex = onColorChange,
+                    onOpenCustomPicker = { isCustomPickerOpen = true },
                 )
             }
         },
