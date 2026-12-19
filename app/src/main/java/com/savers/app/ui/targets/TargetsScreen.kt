@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -19,16 +20,22 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,9 +46,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.repository.SavingTarget
+import com.savers.app.viewmodel.TargetCustomFieldPresets
 import com.savers.app.viewmodel.TargetsUiState
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 
 @Composable
@@ -58,10 +68,13 @@ fun TargetsScreen(
     onTitleChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onAmountChange: (String) -> Unit,
-    onDeadlineChange: (String) -> Unit,
+    onDeadlineSelected: (String) -> Unit,
     onStatusChange: (String) -> Unit,
-    onCustomKeyChange: (String) -> Unit,
+    onSelectPresetKey: (String) -> Unit,
+    onManualCustomKeyChange: (String) -> Unit,
     onCustomValueChange: (String) -> Unit,
+    onAddCustomField: () -> Unit,
+    onRemoveCustomField: (String) -> Unit,
     onSaveTarget: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -108,7 +121,21 @@ fun TargetsScreen(
         }
     }
     if (state.isCreateDialogVisible) {
-        TargetFormDialog(state, onCloseCreate, onTitleChange, onCategoryChange, onAmountChange, onDeadlineChange, onStatusChange, onCustomKeyChange, onCustomValueChange, onSaveTarget)
+        TargetFormDialog(
+            state = state,
+            onDismiss = onCloseCreate,
+            onTitleChange = onTitleChange,
+            onCategoryChange = onCategoryChange,
+            onAmountChange = onAmountChange,
+            onDeadlineSelected = onDeadlineSelected,
+            onStatusChange = onStatusChange,
+            onSelectPresetKey = onSelectPresetKey,
+            onManualCustomKeyChange = onManualCustomKeyChange,
+            onCustomValueChange = onCustomValueChange,
+            onAddCustomField = onAddCustomField,
+            onRemoveCustomField = onRemoveCustomField,
+            onSave = onSaveTarget,
+        )
     }
 }
 
@@ -132,12 +159,22 @@ private fun TargetCard(target: SavingTarget, onEdit: () -> Unit) {
             LinearProgressIndicator(progress = { target.progressPercentage / 100f }, modifier = Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${target.progressPercentage.toInt()}% · Sisa ${formatRupiah(target.remainingAmount)}", style = MaterialTheme.typography.labelSmall)
-                Text("Tenggat ${target.deadline}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Tenggat ${formatDisplayDateIndonesian(target.deadline)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (target.customFields.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    target.customFields.forEach { (key, value) ->
+                        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp)) {
+                            Text("$key: $value", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TargetFormDialog(
     state: TargetsUiState,
@@ -145,48 +182,194 @@ private fun TargetFormDialog(
     onTitleChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onAmountChange: (String) -> Unit,
-    onDeadlineChange: (String) -> Unit,
+    onDeadlineSelected: (String) -> Unit,
     onStatusChange: (String) -> Unit,
-    onCustomKeyChange: (String) -> Unit,
+    onSelectPresetKey: (String) -> Unit,
+    onManualCustomKeyChange: (String) -> Unit,
     onCustomValueChange: (String) -> Unit,
+    onAddCustomField: () -> Unit,
+    onRemoveCustomField: (String) -> Unit,
     onSave: () -> Unit,
 ) {
+    val form = state.form
     var categoryMenuExpanded by remember { mutableStateOf(false) }
-    val selectedCategory = state.categories.firstOrNull { it.id == state.form.categoryId }
+    var customKeyMenuExpanded by remember { mutableStateOf(false) }
+    var isDatePickerOpen by remember { mutableStateOf(false) }
+
+    val rupiahTransformation = remember { RupiahInputVisualTransformation() }
+    val selectedCategory = state.categories.firstOrNull { it.id == form.categoryId }
+    val todayJakarta = remember { LocalDate.now(ZoneId.of("Asia/Jakarta")) }
+    val minSelectableMillis = remember(todayJakarta) { localDateToUtcMillis(todayJakarta) }
+
+    if (isDatePickerOpen) {
+        val initialDate = runCatching { LocalDate.parse(form.deadline.trim()) }.getOrNull()
+            ?.takeUnless { it.isBefore(todayJakarta) }
+            ?: todayJakarta
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = localDateToUtcMillis(initialDate),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= minSelectableMillis
+                override fun isSelectableYear(year: Int): Boolean = year >= todayJakarta.year
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { isDatePickerOpen = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            onDeadlineSelected(utcMillisToLocalDate(millis).toString())
+                        }
+                        isDatePickerOpen = false
+                    },
+                ) { Text("Pilih") }
+            },
+            dismissButton = {
+                TextButton(onClick = { isDatePickerOpen = false }) { Text("Batal") }
+            },
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
     AlertDialog(
         onDismissRequest = { if (!state.isCreating) onDismiss() },
-        title = { Text(if (state.form.isEditMode) "Edit target tabungan" else "Buat target tabungan") },
+        title = { Text(if (form.isEditMode) "Edit target tabungan" else "Buat target tabungan") },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = state.form.title, onValueChange = onTitleChange, label = { Text("Nama target") }, singleLine = true, isError = state.form.titleError != null, supportingText = state.form.titleError?.let { { Text(it) } })
+                OutlinedTextField(
+                    value = form.title,
+                    onValueChange = onTitleChange,
+                    label = { Text("Nama target") },
+                    singleLine = true,
+                    isError = form.titleError != null,
+                    supportingText = form.titleError?.let { { Text(it) } },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Text("Kategori tabungan", style = MaterialTheme.typography.labelLarge)
                 Box {
-                    Button(onClick = { categoryMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text(selectedCategory?.name ?: "Pilih kategori tabungan") }
+                    OutlinedButton(onClick = { categoryMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            selectedCategory?.let { cat ->
+                                val tag = if (cat.isDefault) "Bawaan" else "Pribadi"
+                                "${cat.name} ($tag)"
+                            } ?: "Pilih kategori tabungan",
+                        )
+                    }
                     DropdownMenu(expanded = categoryMenuExpanded, onDismissRequest = { categoryMenuExpanded = false }) {
-                        state.categories.forEach { category -> DropdownMenuItem(text = { Text(category.name) }, onClick = { onCategoryChange(category.id); categoryMenuExpanded = false }) }
+                        state.categories.forEach { category ->
+                            val tag = if (category.isDefault) "Bawaan" else "Pribadi"
+                            DropdownMenuItem(
+                                text = { Text("${category.name} ($tag)") },
+                                onClick = { onCategoryChange(category.id); categoryMenuExpanded = false },
+                            )
+                        }
                     }
                 }
-                state.form.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(value = state.form.targetAmount, onValueChange = onAmountChange, label = { Text("Nominal target (Rp)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, isError = state.form.amountError != null, supportingText = state.form.amountError?.let { { Text(it) } })
-                OutlinedTextField(value = state.form.deadline, onValueChange = onDeadlineChange, label = { Text("Tenggat (YYYY-MM-DD)") }, singleLine = true, isError = state.form.deadlineError != null, supportingText = state.form.deadlineError?.let { { Text(it) } })
-                if (state.form.isEditMode) {
+                form.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
+                OutlinedTextField(
+                    value = form.targetAmount,
+                    onValueChange = onAmountChange,
+                    label = { Text("Nominal target") },
+                    placeholder = { Text("Rp3.000.000") },
+                    visualTransformation = rupiahTransformation,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    isError = form.amountError != null,
+                    supportingText = {
+                        Text(form.amountError ?: "Masukkan angka; gunakan koma untuk desimal (maks. 2 digit).")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Text("Tenggat waktu", style = MaterialTheme.typography.labelLarge)
+                OutlinedButton(onClick = { isDatePickerOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        if (form.deadline.isBlank()) "Pilih tanggal tenggat"
+                        else formatDisplayDateIndonesian(form.deadline),
+                    )
+                }
+                form.deadlineError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
+                if (form.isEditMode) {
                     Text("Status target", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = state.form.status == "ACTIVE", onClick = { onStatusChange("ACTIVE") }, label = { Text("Aktif") })
-                        FilterChip(selected = state.form.status == "PAUSED", onClick = { onStatusChange("PAUSED") }, label = { Text("Dijeda") })
+                    if (form.originalStatus == "COMPLETED") {
+                        Text(
+                            "Target ini berstatus Selesai secara otomatis saat saldo mencapai nominal target. Anda dapat mengubah status ke Aktif/Dijeda jika menaikkan nominal target.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    state.form.statusError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = form.status == "ACTIVE", onClick = { onStatusChange("ACTIVE") }, label = { Text("Aktif") })
+                        FilterChip(selected = form.status == "PAUSED", onClick = { onStatusChange("PAUSED") }, label = { Text("Dijeda") })
+                    }
+                    form.statusError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
+
                 Text("Field dinamis (opsional)", style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(value = state.form.customKey, onValueChange = onCustomKeyChange, label = { Text("Nama field, mis. Prioritas") }, singleLine = true)
-                OutlinedTextField(value = state.form.customValue, onValueChange = onCustomValueChange, label = { Text("Nilai field, mis. Tinggi") }, singleLine = true)
-                state.form.customFieldError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                if (form.customFields.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        form.customFields.forEach { (key, value) ->
+                            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("$key: $value", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                    TextButton(onClick = { onRemoveCustomField(key) }) { Text("Hapus") }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Box {
+                    OutlinedButton(onClick = { customKeyMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Nama field: ${form.selectedPresetKey}")
+                    }
+                    DropdownMenu(expanded = customKeyMenuExpanded, onDismissRequest = { customKeyMenuExpanded = false }) {
+                        TargetCustomFieldPresets.SUGGESTED_KEYS.forEach { preset ->
+                            DropdownMenuItem(
+                                text = { Text(preset) },
+                                onClick = { onSelectPresetKey(preset); customKeyMenuExpanded = false },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(TargetCustomFieldPresets.MANUAL_OPTION) },
+                            onClick = { onSelectPresetKey(TargetCustomFieldPresets.MANUAL_OPTION); customKeyMenuExpanded = false },
+                        )
+                    }
+                }
+
+                if (form.isManualCustomKey) {
+                    OutlinedTextField(
+                        value = form.manualCustomKey,
+                        onValueChange = onManualCustomKeyChange,
+                        label = { Text("Nama field manual") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = form.customValue,
+                        onValueChange = onCustomValueChange,
+                        label = { Text("Nilai field") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onAddCustomField) { Text("+ Tambah") }
+                }
+
+                form.customFieldError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 state.formErrorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             }
         },
         confirmButton = {
-            Button(onClick = onSave, enabled = !state.isCreating && (state.categories.isNotEmpty() || state.form.categoryId != null)) {
-                if (state.isCreating) CircularProgressIndicator()
-                else Text(if (state.form.isEditMode) "Simpan perubahan" else "Simpan target")
+            Button(onClick = onSave, enabled = !state.isCreating && (state.categories.isNotEmpty() || form.categoryId != null)) {
+                if (state.isCreating) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Text(if (form.isEditMode) "Simpan perubahan" else "Simpan target")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !state.isCreating) { Text("Batal") } },

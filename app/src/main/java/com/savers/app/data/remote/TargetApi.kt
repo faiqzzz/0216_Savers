@@ -14,6 +14,7 @@ import retrofit2.http.Query
 @Serializable
 data class CategoryDto(
     @SerialName("id") val id: String,
+    @SerialName("user_id") val userId: String? = null,
     @SerialName("name") val name: String,
     @SerialName("type") val type: String,
     @SerialName("icon") val icon: String? = null,

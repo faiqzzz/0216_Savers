@@ -113,10 +113,13 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onTitleChange = vm::onTitleChange,
                     onCategoryChange = vm::onCategoryChange,
                     onAmountChange = vm::onAmountChange,
-                    onDeadlineChange = vm::onDeadlineChange,
+                    onDeadlineSelected = vm::onDeadlineSelected,
                     onStatusChange = vm::onStatusChange,
-                    onCustomKeyChange = vm::onCustomKeyChange,
+                    onSelectPresetKey = vm::onSelectPresetKey,
+                    onManualCustomKeyChange = vm::onManualCustomKeyChange,
                     onCustomValueChange = vm::onCustomValueChange,
+                    onAddCustomField = vm::onAddCustomField,
+                    onRemoveCustomField = vm::onRemoveCustomField,
                     onSaveTarget = vm::onSaveTarget,
                 )
             }

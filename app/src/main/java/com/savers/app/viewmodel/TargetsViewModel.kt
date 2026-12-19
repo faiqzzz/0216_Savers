@@ -9,14 +9,27 @@ import com.savers.app.data.repository.SavingCategory
 import com.savers.app.data.repository.SavingTarget
 import com.savers.app.data.repository.TargetRepository
 import com.savers.app.data.repository.TargetResult
+import com.savers.app.ui.targets.apiDecimalToInputText
+import com.savers.app.ui.targets.sanitizeRupiahInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
+
+/**
+ * Nama field dinamis terarah berdasarkan contoh ilustratif di SRS Tabel 6.4.1 & brief desain.
+ * Bukan daftar baku tertutup: pengguna selalu dapat memilih "Isi manual..." untuk key lain.
+ */
+object TargetCustomFieldPresets {
+    const val MANUAL_OPTION = "Isi manual…"
+    val SUGGESTED_KEYS = listOf("Prioritas", "Motivasi", "Catatan Khusus")
+}
 
 data class TargetFormUiState(
     val editingTargetId: String? = null,
@@ -25,8 +38,11 @@ data class TargetFormUiState(
     val targetAmount: String = "",
     val deadline: String = "",
     val originalDeadline: String? = null,
+    val originalStatus: String? = null,
     val status: String = "ACTIVE",
-    val customKey: String = "",
+    val customFields: Map<String, String> = emptyMap(),
+    val selectedPresetKey: String = TargetCustomFieldPresets.SUGGESTED_KEYS.first(),
+    val manualCustomKey: String = "",
     val customValue: String = "",
     val titleError: String? = null,
     val categoryError: String? = null,
@@ -36,6 +52,9 @@ data class TargetFormUiState(
     val customFieldError: String? = null,
 ) {
     val isEditMode: Boolean get() = editingTargetId != null
+    val isManualCustomKey: Boolean get() = selectedPresetKey == TargetCustomFieldPresets.MANUAL_OPTION
+    val effectiveDraftKey: String
+        get() = if (isManualCustomKey) manualCustomKey.trim() else selectedPresetKey
 }
 
 data class TargetsUiState(
@@ -68,7 +87,7 @@ class TargetsViewModel(
             val categories = repository.loadCategories()
             val targets = repository.loadTargets(_uiState.value.query, _uiState.value.statusFilter)
             _uiState.update { current ->
-                val categoryList = (categories as? TargetResult.Success)?.data.orEmpty()
+                val categoryList = (categories as? TargetResult.Success)?.data ?: current.categories
                 val targetList = (targets as? TargetResult.Success)?.data
                 current.copy(
                     categories = categoryList,
@@ -90,10 +109,20 @@ class TargetsViewModel(
 
     fun onOpenCreate() {
         val firstCategory = _uiState.value.categories.firstOrNull()?.id
-        _uiState.update { it.copy(isCreateDialogVisible = true, formErrorMessage = null, form = TargetFormUiState(categoryId = firstCategory)) }
+        val defaultDeadline = LocalDate.now(ZoneId.of("Asia/Jakarta")).plusMonths(1).toString()
+        _uiState.update {
+            it.copy(
+                isCreateDialogVisible = true,
+                formErrorMessage = null,
+                form = TargetFormUiState(
+                    categoryId = firstCategory,
+                    deadline = defaultDeadline,
+                ),
+            )
+        }
     }
+
     fun onOpenEdit(target: SavingTarget) {
-        val firstCustom = target.customFields.entries.firstOrNull()
         _uiState.update {
             it.copy(
                 isCreateDialogVisible = true,
@@ -102,56 +131,177 @@ class TargetsViewModel(
                     editingTargetId = target.id,
                     title = target.title,
                     categoryId = target.categoryId,
-                    targetAmount = target.targetAmount,
+                    targetAmount = apiDecimalToInputText(target.targetAmount),
                     deadline = target.deadline,
                     originalDeadline = target.deadline,
+                    originalStatus = target.status,
                     status = target.status,
-                    customKey = firstCustom?.key.orEmpty(),
-                    customValue = firstCustom?.value.orEmpty(),
+                    customFields = target.customFields,
                 ),
             )
         }
     }
+
     fun onCloseCreate() { _uiState.update { it.copy(isCreateDialogVisible = false, formErrorMessage = null) } }
     fun onTitleChange(value: String) = _uiState.update { it.copy(form = it.form.copy(title = value, titleError = null), formErrorMessage = null) }
     fun onCategoryChange(value: String) = _uiState.update { it.copy(form = it.form.copy(categoryId = value, categoryError = null), formErrorMessage = null) }
-    fun onAmountChange(value: String) = _uiState.update { it.copy(form = it.form.copy(targetAmount = value, amountError = null), formErrorMessage = null) }
-    fun onDeadlineChange(value: String) = _uiState.update { it.copy(form = it.form.copy(deadline = value, deadlineError = null), formErrorMessage = null) }
-    fun onStatusChange(value: String) = _uiState.update { it.copy(form = it.form.copy(status = value, statusError = null), formErrorMessage = null) }
-    fun onCustomKeyChange(value: String) = _uiState.update { it.copy(form = it.form.copy(customKey = value, customFieldError = null), formErrorMessage = null) }
-    fun onCustomValueChange(value: String) = _uiState.update { it.copy(form = it.form.copy(customValue = value, customFieldError = null), formErrorMessage = null) }
+    fun onAmountChange(value: String) = _uiState.update { it.copy(form = it.form.copy(targetAmount = sanitizeRupiahInput(value), amountError = null), formErrorMessage = null) }
+    fun onDeadlineSelected(isoDate: String) = _uiState.update { it.copy(form = it.form.copy(deadline = isoDate, deadlineError = null), formErrorMessage = null) }
+    fun onStatusChange(value: String) {
+        if (value != "ACTIVE" && value != "PAUSED") return
+        _uiState.update { it.copy(form = it.form.copy(status = value, statusError = null), formErrorMessage = null) }
+    }
+
+    fun onSelectPresetKey(preset: String) = _uiState.update {
+        it.copy(
+            form = it.form.copy(
+                selectedPresetKey = preset,
+                manualCustomKey = if (preset == TargetCustomFieldPresets.MANUAL_OPTION) it.form.manualCustomKey else "",
+                customFieldError = null,
+            ),
+            formErrorMessage = null,
+        )
+    }
+
+    fun onManualCustomKeyChange(value: String) = _uiState.update {
+        it.copy(form = it.form.copy(manualCustomKey = value, customFieldError = null), formErrorMessage = null)
+    }
+
+    fun onCustomValueChange(value: String) = _uiState.update {
+        it.copy(form = it.form.copy(customValue = value, customFieldError = null), formErrorMessage = null)
+    }
+
+    fun onAddCustomField() {
+        val form = _uiState.value.form
+        val key = form.effectiveDraftKey
+        val value = form.customValue.trim()
+        if (key.isEmpty()) {
+            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Isi nama field dinamis terlebih dahulu.")) }
+            return
+        }
+        if (value.isEmpty()) {
+            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Isi nilai untuk field \"$key\".")) }
+            return
+        }
+        val nextFields = form.customFields + (key to value)
+        if (!isWithinJsonLimit(nextFields)) {
+            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Total ukuran field dinamis maksimal 16 KB.")) }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                form = it.form.copy(
+                    customFields = nextFields,
+                    manualCustomKey = "",
+                    customValue = "",
+                    customFieldError = null,
+                ),
+                formErrorMessage = null,
+            )
+        }
+    }
+
+    fun onRemoveCustomField(key: String) = _uiState.update {
+        it.copy(
+            form = it.form.copy(
+                customFields = it.form.customFields - key,
+                customFieldError = null,
+            ),
+            formErrorMessage = null,
+        )
+    }
 
     fun onSaveTarget() {
         val state = _uiState.value
         if (state.isCreating) return
         val form = state.form
-        val titleError = when { form.title.trim().isEmpty() -> "Judul target wajib diisi."; form.title.trim().length > 120 -> "Judul maksimal 120 karakter."; else -> null }
+
+        val titleTrimmed = form.title.trim()
+        val titleError = when {
+            titleTrimmed.isEmpty() -> "Judul target wajib diisi."
+            titleTrimmed.codePointCount(0, titleTrimmed.length) > 120 -> "Judul maksimal 120 karakter."
+            else -> null
+        }
         val categoryError = if (form.categoryId == null) "Pilih kategori tabungan." else null
-        val amount = form.targetAmount.trim().replace(',', '.')
-        val amountValue = amount.toBigDecimalOrNull()
-        val amountError = if (amountValue == null || amountValue <= BigDecimal.ZERO || amountValue.scale().coerceAtLeast(0) > 2 || amountValue > BigDecimal("9999999999999.99")) "Masukkan nominal lebih dari Rp0, maksimal dua desimal." else null
+
+        val amountNormalizedInput = form.targetAmount.trim().replace(',', '.')
+        val amountValue = amountNormalizedInput.toBigDecimalOrNull()
+        val amountError = if (
+            amountValue == null ||
+            amountValue <= BigDecimal.ZERO ||
+            amountValue.scale().coerceAtLeast(0) > 2 ||
+            amountValue > MAX_TARGET_AMOUNT
+        ) {
+            "Masukkan nominal lebih dari Rp0, maksimal dua angka desimal."
+        } else {
+            null
+        }
+
         val trimmedDeadline = form.deadline.trim()
         val deadline = runCatching { LocalDate.parse(trimmedDeadline) }.getOrNull()
         val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
         val isDeadlineUnchanged = form.isEditMode && trimmedDeadline == form.originalDeadline
-        val deadlineError = if (deadline == null || (!isDeadlineUnchanged && deadline.isBefore(today))) "Gunakan tanggal hari ini atau setelahnya (YYYY-MM-DD)." else null
-        val key = form.customKey.trim()
-        val value = form.customValue.trim()
-        val customFieldError = if (key.isEmpty() xor value.isEmpty()) "Isi nama dan nilai field dinamis, atau kosongkan keduanya." else null
+        val deadlineError = if (deadline == null || (!isDeadlineUnchanged && deadline.isBefore(today))) {
+            "Pilih tanggal hari ini atau setelahnya."
+        } else {
+            null
+        }
+
+        val draftValue = form.customValue.trim()
+        val draftManualKey = form.manualCustomKey.trim()
+        var customFieldError: String? = null
+        val mergedCustomFields = LinkedHashMap(form.customFields)
+        if (draftValue.isNotEmpty() || (form.isManualCustomKey && draftManualKey.isNotEmpty())) {
+            val draftKey = form.effectiveDraftKey
+            when {
+                draftKey.isEmpty() -> customFieldError = "Isi nama field dinamis atau kosongkan nilainya."
+                draftValue.isEmpty() -> customFieldError = "Isi nilai field dinamis atau kosongkan namanya."
+                else -> mergedCustomFields[draftKey] = draftValue
+            }
+        }
+        if (customFieldError == null && !isWithinJsonLimit(mergedCustomFields)) {
+            customFieldError = "Total ukuran field dinamis maksimal 16 KB."
+        }
+
         if (titleError != null || categoryError != null || amountError != null || deadlineError != null || customFieldError != null) {
-            _uiState.update { it.copy(form = form.copy(titleError = titleError, categoryError = categoryError, amountError = amountError, deadlineError = deadlineError, customFieldError = customFieldError)) }
+            _uiState.update {
+                it.copy(
+                    form = form.copy(
+                        titleError = titleError,
+                        categoryError = categoryError,
+                        amountError = amountError,
+                        deadlineError = deadlineError,
+                        customFieldError = customFieldError,
+                    ),
+                )
+            }
             return
         }
-        val normalizedAmount = amountValue!!.setScale(2).toPlainString()
-        val customFields = if (key.isEmpty()) emptyMap() else mapOf(key to value)
+
+        val apiAmount = amountValue!!.setScale(2).toPlainString()
         viewModelScope.launch {
             _uiState.update { it.copy(isCreating = true, formErrorMessage = null) }
             val result = if (form.editingTargetId == null) {
-                repository.createTarget(CreateTargetRequest(form.categoryId!!, form.title.trim(), normalizedAmount, deadline!!.toString(), customFields))
+                repository.createTarget(
+                    CreateTargetRequest(
+                        categoryId = form.categoryId!!,
+                        title = titleTrimmed,
+                        targetAmount = apiAmount,
+                        deadline = deadline!!.toString(),
+                        customFields = mergedCustomFields,
+                    ),
+                )
             } else {
                 repository.updateTarget(
                     id = form.editingTargetId,
-                    request = UpdateTargetRequest(form.categoryId!!, form.title.trim(), normalizedAmount, deadline!!.toString(), form.status, customFields),
+                    request = UpdateTargetRequest(
+                        categoryId = form.categoryId!!,
+                        title = titleTrimmed,
+                        targetAmount = apiAmount,
+                        deadline = deadline!!.toString(),
+                        status = form.status,
+                        customFields = mergedCustomFields,
+                    ),
                 )
             }
             when (result) {
@@ -185,5 +335,13 @@ class TargetsViewModel(
                 }
             }
         }
+    }
+
+    private fun isWithinJsonLimit(fields: Map<String, String>): Boolean =
+        Json.encodeToString(fields).toByteArray(Charsets.UTF_8).size <= MAX_CUSTOM_FIELDS_BYTES
+
+    private companion object {
+        val MAX_TARGET_AMOUNT = BigDecimal("9999999999999.99")
+        const val MAX_CUSTOM_FIELDS_BYTES = 16 * 1024
     }
 }

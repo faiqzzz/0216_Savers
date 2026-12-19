@@ -15,7 +15,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.Response
 import java.io.IOException
 
-data class SavingCategory(val id: String, val name: String)
+data class SavingCategory(
+    val id: String,
+    val name: String,
+    val isDefault: Boolean = true,
+)
 data class SavingTarget(
     val id: String,
     val categoryId: String,
@@ -40,7 +44,7 @@ class TargetRepository(
     private val json: Json,
 ) {
     suspend fun loadCategories(): TargetResult<List<SavingCategory>> = execute({ api.getCategories() }) { list ->
-        list.map { SavingCategory(it.id, it.name) }
+        list.map { SavingCategory(id = it.id, name = it.name, isDefault = it.userId == null) }
     }
 
     suspend fun loadTargets(query: String, status: String?): TargetResult<List<SavingTarget>> =
