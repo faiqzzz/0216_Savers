@@ -251,27 +251,32 @@ private fun TargetFormDialog(
 
     val rupiahTransformation = remember { RupiahInputVisualTransformation() }
     val selectedCategory = state.categories.firstOrNull { it.id == form.categoryId }
-    val todayJakarta = remember { LocalDate.now(ZoneId.of("Asia/Jakarta")) }
-    val minSelectableMillis = remember(todayJakarta) { localDateToUtcMillis(todayJakarta) }
 
     if (isDatePickerOpen) {
+        val todayJakarta = LocalDate.now(ZoneId.of("Asia/Jakarta"))
+        val minSelectableMillis = localDateToUtcMillis(todayJakarta)
         val initialDate = runCatching { LocalDate.parse(form.deadline.trim()) }.getOrNull()
             ?.takeUnless { it.isBefore(todayJakarta) }
             ?: todayJakarta
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = localDateToUtcMillis(initialDate),
+            yearRange = todayJakarta.year..(todayJakarta.year + 50),
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= minSelectableMillis
                 override fun isSelectableYear(year: Int): Boolean = year >= todayJakarta.year
             },
         )
+        val isSelectedDateValid = datePickerState.selectedDateMillis?.let { it >= minSelectableMillis } == true
         DatePickerDialog(
             onDismissRequest = { isDatePickerOpen = false },
             confirmButton = {
                 TextButton(
+                    enabled = isSelectedDateValid,
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            onDeadlineSelected(utcMillisToLocalDate(millis).toString())
+                            if (millis >= minSelectableMillis) {
+                                onDeadlineSelected(utcMillisToLocalDate(millis).toString())
+                            }
                         }
                         isDatePickerOpen = false
                     },

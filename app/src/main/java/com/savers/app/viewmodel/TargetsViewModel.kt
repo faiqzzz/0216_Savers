@@ -37,7 +37,6 @@ data class TargetFormUiState(
     val categoryId: String? = null,
     val targetAmount: String = "",
     val deadline: String = "",
-    val originalDeadline: String? = null,
     val originalStatus: String? = null,
     val status: String = "ACTIVE",
     val customFields: Map<String, String> = emptyMap(),
@@ -126,6 +125,13 @@ class TargetsViewModel(
     }
 
     fun onOpenEdit(target: SavingTarget) {
+        val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
+        val parsedDeadline = runCatching { LocalDate.parse(target.deadline.trim()) }.getOrNull()
+        val initialDeadlineError = if (parsedDeadline != null && parsedDeadline.isBefore(today)) {
+            "Tenggat target ini sudah lewat. Pilih tanggal hari ini atau setelahnya sebelum menyimpan."
+        } else {
+            null
+        }
         _uiState.update {
             it.copy(
                 isCreateDialogVisible = true,
@@ -136,10 +142,10 @@ class TargetsViewModel(
                     categoryId = target.categoryId,
                     targetAmount = apiDecimalToInputText(target.targetAmount),
                     deadline = target.deadline,
-                    originalDeadline = target.deadline,
                     originalStatus = target.status,
                     status = target.status,
                     customFields = target.customFields,
+                    deadlineError = initialDeadlineError,
                 ),
             )
         }
@@ -188,7 +194,24 @@ class TargetsViewModel(
     fun onTitleChange(value: String) = _uiState.update { it.copy(form = it.form.copy(title = value, titleError = null), formErrorMessage = null) }
     fun onCategoryChange(value: String) = _uiState.update { it.copy(form = it.form.copy(categoryId = value, categoryError = null), formErrorMessage = null) }
     fun onAmountChange(value: String) = _uiState.update { it.copy(form = it.form.copy(targetAmount = sanitizeRupiahInput(value), amountError = null), formErrorMessage = null) }
-    fun onDeadlineSelected(isoDate: String) = _uiState.update { it.copy(form = it.form.copy(deadline = isoDate, deadlineError = null), formErrorMessage = null) }
+    fun onDeadlineSelected(isoDate: String) {
+        val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
+        val parsed = runCatching { LocalDate.parse(isoDate.trim()) }.getOrNull()
+        val error = when {
+            parsed == null -> "Format tanggal tenggat tidak valid."
+            parsed.isBefore(today) -> "Tenggat tidak boleh sebelum tanggal hari ini (WIB)."
+            else -> null
+        }
+        _uiState.update {
+            it.copy(
+                form = it.form.copy(
+                    deadline = if (error == null) isoDate else it.form.deadline,
+                    deadlineError = error,
+                ),
+                formErrorMessage = null,
+            )
+        }
+    }
     fun onStatusChange(value: String) {
         if (value != "ACTIVE" && value != "PAUSED") return
         _uiState.update { it.copy(form = it.form.copy(status = value, statusError = null), formErrorMessage = null) }
@@ -282,11 +305,10 @@ class TargetsViewModel(
         val trimmedDeadline = form.deadline.trim()
         val deadline = runCatching { LocalDate.parse(trimmedDeadline) }.getOrNull()
         val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
-        val isDeadlineUnchanged = form.isEditMode && trimmedDeadline == form.originalDeadline
-        val deadlineError = if (deadline == null || (!isDeadlineUnchanged && deadline.isBefore(today))) {
-            "Pilih tanggal hari ini atau setelahnya."
-        } else {
-            null
+        val deadlineError = when {
+            deadline == null -> "Pilih tanggal tenggat yang valid."
+            deadline.isBefore(today) -> "Tenggat tidak boleh sebelum tanggal hari ini (WIB)."
+            else -> null
         }
 
         val draftValue = form.customValue.trim()
