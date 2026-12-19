@@ -18,11 +18,13 @@ import com.savers.app.ui.auth.LoginScreen
 import com.savers.app.ui.auth.RegisterScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
 import com.savers.app.ui.targets.TargetsScreen
+import com.savers.app.ui.transactions.TransactionsScreen
 import com.savers.app.viewmodel.AppFoundationViewModel
 import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.RegisterViewModel
 import com.savers.app.viewmodel.TargetsViewModel
+import com.savers.app.viewmodel.TransactionsViewModel
 
 @Composable
 fun SaversNavHost(appContainer: AppContainer) {
@@ -89,9 +91,16 @@ fun SaversNavHost(appContainer: AppContainer) {
                         }
                     }
                 }
-                DashboardScreen(state = state, onRetry = vm::refresh, onOpenTargets = {
-                    navController.navigate(AppRoute.TARGETS) { launchSingleTop = true }
-                })
+                DashboardScreen(
+                    state = state,
+                    onRetry = vm::refresh,
+                    onOpenTargets = {
+                        navController.navigate(AppRoute.TARGETS) { launchSingleTop = true }
+                    },
+                    onOpenTransactions = {
+                        navController.navigate(AppRoute.TRANSACTIONS) { launchSingleTop = true }
+                    },
+                )
             }
         }
 
@@ -124,6 +133,34 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onAddCustomField = vm::onAddCustomField,
                     onRemoveCustomField = vm::onRemoveCustomField,
                     onSaveTarget = vm::onSaveTarget,
+                )
+            }
+        }
+
+        composable(route = AppRoute.TRANSACTIONS) {
+            val user = authenticatedUser
+            if (user != null) {
+                val vm: TransactionsViewModel = viewModel(factory = appContainer.transactionsViewModelFactory(user))
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                TransactionsScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onQueryChange = vm::onQueryChange,
+                    onSearch = vm::onSearch,
+                    onTypeFilterChange = vm::onTypeFilterChange,
+                    onRefresh = vm::refresh,
+                    onOpenCreate = vm::onOpenCreate,
+                    onOpenEdit = vm::onOpenEdit,
+                    onCloseForm = vm::onCloseForm,
+                    onTypeChange = vm::onTypeChange,
+                    onTargetChange = vm::onTargetChange,
+                    onCategoryChange = vm::onCategoryChange,
+                    onAmountChange = vm::onAmountChange,
+                    onNoteChange = vm::onNoteChange,
+                    onSaveTransaction = vm::onSaveTransaction,
+                    onRequestDelete = vm::onRequestDelete,
+                    onDismissDelete = vm::onDismissDelete,
+                    onConfirmDelete = vm::onConfirmDelete,
                 )
             }
         }

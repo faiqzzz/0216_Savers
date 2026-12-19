@@ -15,6 +15,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ fun DashboardScreen(
     state: DashboardUiState,
     onRetry: () -> Unit,
     onOpenTargets: () -> Unit,
+    onOpenTransactions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
@@ -89,7 +91,10 @@ fun DashboardScreen(
                     }
                 }
 
-                Button(onClick = onOpenTargets, modifier = Modifier.fillMaxWidth()) { Text("Lihat target tabungan") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = onOpenTargets, modifier = Modifier.weight(1f)) { Text("Target tabungan") }
+                    OutlinedButton(onClick = onOpenTransactions, modifier = Modifier.weight(1f)) { Text("Transaksi") }
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MetricCard("Pemasukan bulan ini", summary.monthlyIncomeTotal, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))

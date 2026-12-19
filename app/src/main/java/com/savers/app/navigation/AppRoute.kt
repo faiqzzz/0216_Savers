@@ -5,5 +5,6 @@ object AppRoute {
     const val REGISTER = "auth/register"
     const val DASHBOARD = "home/dashboard"
     const val TARGETS = "targets/list"
+    const val TRANSACTIONS = "transactions/list"
     const val INITIAL = "initial_foundation"
 }
