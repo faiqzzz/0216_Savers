@@ -16,10 +16,12 @@ import com.savers.app.di.AppContainer
 import com.savers.app.ui.auth.DashboardScreen
 import com.savers.app.ui.auth.LoginScreen
 import com.savers.app.ui.auth.RegisterScreen
+import com.savers.app.ui.categories.CategoriesScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
 import com.savers.app.ui.targets.TargetsScreen
 import com.savers.app.ui.transactions.TransactionsScreen
 import com.savers.app.viewmodel.AppFoundationViewModel
+import com.savers.app.viewmodel.CategoriesViewModel
 import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.RegisterViewModel
@@ -100,6 +102,9 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onOpenTransactions = {
                         navController.navigate(AppRoute.TRANSACTIONS) { launchSingleTop = true }
                     },
+                    onOpenCategories = {
+                        navController.navigate(AppRoute.CATEGORIES) { launchSingleTop = true }
+                    },
                 )
             }
         }
@@ -158,6 +163,32 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onAmountChange = vm::onAmountChange,
                     onNoteChange = vm::onNoteChange,
                     onSaveTransaction = vm::onSaveTransaction,
+                    onRequestDelete = vm::onRequestDelete,
+                    onDismissDelete = vm::onDismissDelete,
+                    onConfirmDelete = vm::onConfirmDelete,
+                )
+            }
+        }
+
+        composable(route = AppRoute.CATEGORIES) {
+            val user = authenticatedUser
+            if (user != null) {
+                val vm: CategoriesViewModel = viewModel(factory = appContainer.categoriesViewModelFactory(user))
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                CategoriesScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onQueryChange = vm::onQueryChange,
+                    onSearch = vm::onSearch,
+                    onTypeFilterChange = vm::onTypeFilterChange,
+                    onRefresh = vm::refresh,
+                    onOpenCreate = vm::onOpenCreate,
+                    onOpenEdit = vm::onOpenEdit,
+                    onCloseForm = vm::onCloseForm,
+                    onNameChange = vm::onNameChange,
+                    onTypeChange = vm::onTypeChange,
+                    onColorChange = vm::onColorChange,
+                    onSaveCategory = vm::onSaveCategory,
                     onRequestDelete = vm::onRequestDelete,
                     onDismissDelete = vm::onDismissDelete,
                     onConfirmDelete = vm::onConfirmDelete,

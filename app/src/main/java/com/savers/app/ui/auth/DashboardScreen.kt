@@ -35,6 +35,7 @@ fun DashboardScreen(
     onRetry: () -> Unit,
     onOpenTargets: () -> Unit,
     onOpenTransactions: () -> Unit,
+    onOpenCategories: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
@@ -95,6 +96,7 @@ fun DashboardScreen(
                     Button(onClick = onOpenTargets, modifier = Modifier.weight(1f)) { Text("Target tabungan") }
                     OutlinedButton(onClick = onOpenTransactions, modifier = Modifier.weight(1f)) { Text("Transaksi") }
                 }
+                OutlinedButton(onClick = onOpenCategories, modifier = Modifier.fillMaxWidth()) { Text("Kelola kategori") }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MetricCard("Pemasukan bulan ini", summary.monthlyIncomeTotal, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))

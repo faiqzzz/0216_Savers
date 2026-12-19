@@ -12,15 +12,18 @@ import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.local.saversDataStore
 import com.savers.app.data.remote.ApiClientFactory
 import com.savers.app.data.remote.AuthApi
+import com.savers.app.data.remote.CategoryApi
 import com.savers.app.data.remote.DashboardApi
 import com.savers.app.data.remote.TargetApi
 import com.savers.app.data.remote.TransactionApi
 import com.savers.app.data.repository.AuthRepository
 import com.savers.app.data.repository.AuthUser
+import com.savers.app.data.repository.CategoryRepository
 import com.savers.app.data.repository.DashboardRepository
 import com.savers.app.data.repository.TargetRepository
 import com.savers.app.data.repository.TransactionRepository
 import com.savers.app.viewmodel.AppFoundationViewModel
+import com.savers.app.viewmodel.CategoriesViewModel
 import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.RegisterViewModel
@@ -38,12 +41,14 @@ interface AppContainer {
     val secureTokenStorage: SecureTokenStorage
     val authRepository: AuthRepository
     val dashboardRepository: DashboardRepository
+    val categoryRepository: CategoryRepository
     val targetRepository: TargetRepository
     val transactionRepository: TransactionRepository
     val appFoundationViewModelFactory: ViewModelProvider.Factory
     val loginViewModelFactory: ViewModelProvider.Factory
     val registerViewModelFactory: ViewModelProvider.Factory
     fun dashboardViewModelFactory(user: AuthUser): ViewModelProvider.Factory
+    fun categoriesViewModelFactory(user: AuthUser): ViewModelProvider.Factory
     fun targetsViewModelFactory(user: AuthUser): ViewModelProvider.Factory
     fun transactionsViewModelFactory(user: AuthUser): ViewModelProvider.Factory
 }
@@ -56,6 +61,7 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
     override val secureTokenStorage: SecureTokenStorage by lazy { DataStoreSecureTokenStorage(preferencesDataStore, AndroidKeystoreCrypto()) }
     override val authRepository: AuthRepository by lazy { AuthRepository(retrofit.create(AuthApi::class.java), secureTokenStorage, json) }
     override val dashboardRepository: DashboardRepository by lazy { DashboardRepository(retrofit.create(DashboardApi::class.java), json) }
+    override val categoryRepository: CategoryRepository by lazy { CategoryRepository(retrofit.create(CategoryApi::class.java), json) }
     override val targetRepository: TargetRepository by lazy { TargetRepository(retrofit.create(TargetApi::class.java), json) }
     override val transactionRepository: TransactionRepository by lazy { TransactionRepository(retrofit.create(TransactionApi::class.java), json) }
 
@@ -63,6 +69,7 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
     override val loginViewModelFactory: ViewModelProvider.Factory by lazy { factory { LoginViewModel(authRepository) } }
     override val registerViewModelFactory: ViewModelProvider.Factory by lazy { factory { RegisterViewModel(authRepository) } }
     override fun dashboardViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { DashboardViewModel(user, dashboardRepository) }
+    override fun categoriesViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { CategoriesViewModel(user, categoryRepository) }
     override fun targetsViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { TargetsViewModel(user, targetRepository) }
     override fun transactionsViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { TransactionsViewModel(user, transactionRepository) }
 
