@@ -12,7 +12,7 @@ class AccessTokenInterceptor(
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (request.url.encodedPath.contains("/auth/")) return chain.proceed(request)
+        if (isPublicAuthPath(request.url.encodedPath)) return chain.proceed(request)
 
         val accessToken = runBlocking(Dispatchers.IO) { tokenStorage.readAccessToken() }
         val authenticatedRequest = if (accessToken.isNullOrBlank()) {
@@ -21,5 +21,19 @@ class AccessTokenInterceptor(
             request.newBuilder().header("Authorization", "Bearer $accessToken").build()
         }
         return chain.proceed(authenticatedRequest)
+    }
+
+    internal companion object {
+        private val PUBLIC_AUTH_SUFFIXES = listOf(
+            "/auth/login",
+            "/auth/register",
+            "/auth/refresh",
+            "/auth/logout",
+        )
+
+        fun isPublicAuthPath(encodedPath: String): Boolean {
+            val normalized = encodedPath.trimEnd('/')
+            return PUBLIC_AUTH_SUFFIXES.any { normalized.endsWith(it) }
+        }
     }
 }
