@@ -7,6 +7,7 @@ import com.savers.app.data.repository.AuthUser
 import com.savers.app.data.repository.CategoryItem
 import com.savers.app.data.repository.CategoryRepository
 import com.savers.app.data.repository.CategoryResult
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,12 +50,13 @@ class CategoriesViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(CategoriesUiState(user = user))
     val uiState: StateFlow<CategoriesUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     init { refresh() }
 
     fun refresh() {
-        if (_uiState.value.isLoading) return
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = repository.loadCategories(_uiState.value.query, _uiState.value.typeFilter)) {
                 is CategoryResult.Success -> _uiState.update {
