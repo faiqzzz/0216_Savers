@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +65,9 @@ fun TargetsScreen(
     onRefresh: () -> Unit,
     onOpenCreate: () -> Unit,
     onOpenEdit: (SavingTarget) -> Unit,
+    onRequestDelete: (SavingTarget) -> Unit,
+    onDismissDelete: () -> Unit,
+    onConfirmDelete: () -> Unit,
     onCloseCreate: () -> Unit,
     onTitleChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
@@ -115,7 +119,13 @@ fun TargetsScreen(
                 }
             } else {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(state.targets, key = { it.id }) { target -> TargetCard(target = target, onEdit = { onOpenEdit(target) }) }
+                    items(state.targets, key = { it.id }) { target ->
+                        TargetCard(
+                            target = target,
+                            onEdit = { onOpenEdit(target) },
+                            onDelete = { onRequestDelete(target) },
+                        )
+                    }
                 }
             }
         }
@@ -137,10 +147,49 @@ fun TargetsScreen(
             onSave = onSaveTarget,
         )
     }
+    state.deletingTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = onDismissDelete,
+            title = { Text("Hapus target tabungan?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Target \"${target.title}\" akan dihapus secara permanen. Target yang sudah memiliki riwayat setoran tidak dapat dihapus.")
+                    state.deleteErrorMessage?.let { message ->
+                        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = onConfirmDelete,
+                    enabled = !state.isDeleting,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    if (state.isDeleting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onError,
+                        )
+                    } else {
+                        Text("Hapus")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDelete, enabled = !state.isDeleting) {
+                    Text("Batal")
+                }
+            },
+        )
+    }
 }
 
 @Composable
-private fun TargetCard(target: SavingTarget, onEdit: () -> Unit) {
+private fun TargetCard(target: SavingTarget, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -148,11 +197,8 @@ private fun TargetCard(target: SavingTarget, onEdit: () -> Unit) {
                     Text(target.title, style = MaterialTheme.typography.titleMedium)
                     Text(target.categoryName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = if (target.status == "ACTIVE") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(50)) {
-                        Text(target.status.toUiStatus(), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
-                    }
-                    TextButton(onClick = onEdit) { Text("Edit") }
+                Surface(color = if (target.status == "ACTIVE") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(50)) {
+                    Text(target.status.toUiStatus(), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
                 }
             }
             Text("${formatRupiah(target.currentAmount)} dari ${formatRupiah(target.targetAmount)}", style = MaterialTheme.typography.bodyMedium)
@@ -169,6 +215,13 @@ private fun TargetCard(target: SavingTarget, onEdit: () -> Unit) {
                         }
                     }
                 }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onEdit) { Text("Edit") }
+                TextButton(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text("Hapus") }
             }
         }
     }

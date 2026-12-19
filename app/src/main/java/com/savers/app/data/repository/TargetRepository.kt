@@ -58,6 +58,9 @@ class TargetRepository(
     suspend fun updateTarget(id: String, request: UpdateTargetRequest): TargetResult<SavingTarget> =
         execute({ api.updateTarget(id, request) }) { it.toModel() }
 
+    suspend fun deleteTarget(id: String): TargetResult<Unit> =
+        execute({ api.deleteTarget(id) }) { Unit }
+
     private suspend fun <Dto, Model> execute(
         request: suspend () -> Response<ApiEnvelope<Dto>>,
         transform: (Dto) -> Model,

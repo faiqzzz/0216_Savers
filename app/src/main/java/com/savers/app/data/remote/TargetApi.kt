@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -55,6 +56,12 @@ data class UpdateTargetRequest(
     @SerialName("custom_fields") val customFields: Map<String, String> = emptyMap(),
 )
 
+@Serializable
+data class DeleteTargetResponse(
+    @SerialName("id") val id: String,
+    @SerialName("deleted") val deleted: Boolean,
+)
+
 interface TargetApi {
     @GET("categories")
     suspend fun getCategories(
@@ -77,4 +84,7 @@ interface TargetApi {
         @Path("id") id: String,
         @Body request: UpdateTargetRequest,
     ): Response<ApiEnvelope<SavingTargetDto>>
+
+    @DELETE("targets/{id}")
+    suspend fun deleteTarget(@Path("id") id: String): Response<ApiEnvelope<DeleteTargetResponse>>
 }

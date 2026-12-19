@@ -67,6 +67,9 @@ data class TargetsUiState(
     val isLoading: Boolean = false,
     val isCreating: Boolean = false,
     val isCreateDialogVisible: Boolean = false,
+    val deletingTarget: SavingTarget? = null,
+    val isDeleting: Boolean = false,
+    val deleteErrorMessage: String? = null,
     val errorMessage: String? = null,
     val formErrorMessage: String? = null,
 )
@@ -143,6 +146,45 @@ class TargetsViewModel(
     }
 
     fun onCloseCreate() { _uiState.update { it.copy(isCreateDialogVisible = false, formErrorMessage = null) } }
+
+    fun onRequestDelete(target: SavingTarget) {
+        _uiState.update { it.copy(deletingTarget = target, deleteErrorMessage = null) }
+    }
+
+    fun onDismissDelete() {
+        if (_uiState.value.isDeleting) return
+        _uiState.update { it.copy(deletingTarget = null, deleteErrorMessage = null) }
+    }
+
+    fun onConfirmDelete() {
+        val state = _uiState.value
+        if (state.isDeleting) return
+        val target = state.deletingTarget ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeleting = true, deleteErrorMessage = null) }
+            when (val result = repository.deleteTarget(target.id)) {
+                is TargetResult.Success -> {
+                    _uiState.update { current ->
+                        current.copy(
+                            isDeleting = false,
+                            deletingTarget = null,
+                            deleteErrorMessage = null,
+                            targets = current.targets.filterNot { it.id == target.id },
+                        )
+                    }
+                    refresh()
+                }
+                is TargetResult.Failure -> {
+                    _uiState.update { current ->
+                        current.copy(
+                            isDeleting = false,
+                            deleteErrorMessage = result.error.message,
+                        )
+                    }
+                }
+            }
+        }
+    }
     fun onTitleChange(value: String) = _uiState.update { it.copy(form = it.form.copy(title = value, titleError = null), formErrorMessage = null) }
     fun onCategoryChange(value: String) = _uiState.update { it.copy(form = it.form.copy(categoryId = value, categoryError = null), formErrorMessage = null) }
     fun onAmountChange(value: String) = _uiState.update { it.copy(form = it.form.copy(targetAmount = sanitizeRupiahInput(value), amountError = null), formErrorMessage = null) }

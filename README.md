@@ -45,7 +45,7 @@ app/src/main/java/com/savers/app/
 └── ui/
     ├── theme/                         # Theme Material 3 (Color, Type, Theme)
     ├── auth/                          # Login/Register dan Dashboard Compose
-    ├── targets/                       # TargetsScreen & TargetFormFormatting (daftar, cari/filter, buat & edit target)
+    ├── targets/                       # TargetsScreen & TargetFormFormatting (CRUDS penuh Target Tabungan)
     └── initial/InitialFoundationScreen.kt
 ```
 
@@ -67,11 +67,11 @@ Konfigurasi `API_BASE_URL` default lokal berada di `gradle.properties` (`http://
 - [x] Kontrak REST API diselaraskan hingga [`docs/API_CONTRACT_v0.6.md`](docs/API_CONTRACT_v0.6.md) dan rancangan arsitektur awal serta roadmap implementasi Android disusun.
 - [x] Kerangka awal proyek Android Gradle Kotlin DSL Tahap 0 disiapkan (1 `Activity`, Compose Material 3, Navigation Compose, `ViewModel` + `StateFlow`, `AppContainer`, Retrofit/OkHttp/Kotlinx Serialization, DataStore + AES-GCM Android Keystore) dan lulus `:app:testDebugUnitTest` serta `:app:assembleDebug`.
 - [x] Login/Register terhubung ke API backend dengan penyimpanan token terenkripsi (AES-GCM Android Keystore), dan Dashboard inti membaca ringkasan melalui `GET /api/dashboard` (build debug terakhir sukses).
-- [x] Baca kategori tabungan (`GET /api/categories`), daftar/cari/filter/detail target (`GET /api/targets`, `GET /api/targets/{id}`), pembuatan (`POST /api/targets`), edit target tabungan (`PUT /api/targets/{id}`), dan penyempurnaan UX form target Android (DatePicker Material 3, format Rupiah `BigDecimal`, status edit `Aktif`/`Dijeda`, field dinamis terarah) terhubung di backend dan Android.
-- [ ] Hapus target tabungan (`DELETE /api/targets/{id}`), CRUDS lengkap (Kategori, Transaksi, Rencana Berkala, Anggaran Bulanan), refresh/pemulihan sesi otomatis Android, cache offline dashboard, rincian Dashboard PRO, serta ekspor laporan lokal diimplementasikan.
+- [x] CRUDS penuh Target Tabungan (`GET`/`POST`/`PUT`/`DELETE /api/targets`, baca kategori `GET /api/categories`, validasi kepemilikan & penolakan hapus jika memiliki setoran) beserta penyempurnaan UX form target Android (DatePicker Material 3, format Rupiah `BigDecimal`, status edit `Aktif`/`Dijeda`, field dinamis terarah, dan dialog konfirmasi hapus) terhubung di backend dan Android.
+- [ ] CRUDS lengkap Kategori, Transaksi/Setoran (dengan rekonsiliasi saldo), Rencana Berkala (`PRO`), Anggaran Bulanan (`PRO`), refresh/pemulihan sesi otomatis Android, cache offline dashboard, rincian Dashboard PRO, serta ekspor laporan lokal diimplementasikan.
 - [ ] Fitur, keamanan, integrasi API, serta penanganan kondisi gagal diverifikasi menyeluruh.
 
-Login/Register, Dashboard inti, baca kategori, serta daftar/cari/filter/detail, buat, edit target tabungan, dan penyempurnaan UX form target Android telah diimplementasikan (alur buat target versi awal telah diverifikasi di emulator; alur edit dan pembaruan UX form target telah lulus build debug dan menunggu uji manual di emulator). Hapus target, CRUDS lengkap, refresh/pemulihan sesi otomatis, cache offline dashboard, rincian anggaran/pengingat PRO, dan ekspor laporan lokal belum diimplementasikan.
+Login/Register, Dashboard inti, baca kategori, serta CRUDS penuh Target Tabungan (daftar/cari/filter/detail, buat, edit, hapus, dan penyempurnaan UX form target) telah diimplementasikan (endpoint hapus terverifikasi pada PostgreSQL lokal & tes backend; alur buat target versi awal terverifikasi di emulator; alur edit, hapus, dan pembaruan UX form target lulus build debug dan menunggu uji manual setelah login di emulator). Transaksi/setoran, CRUDS Kategori/Rencana Berkala/Anggaran Bulanan, refresh/pemulihan sesi otomatis, cache offline dashboard, rincian PRO, dan ekspor laporan lokal belum diimplementasikan.
 
 ## Progres
 
@@ -83,7 +83,7 @@ Login/Register, Dashboard inti, baca kategori, serta daftar/cari/filter/detail, 
 | 2026-12-06 | Week 3 | Penyusunan prototipe UI/UX Material You (Figcraft), pembaruan 47 model analisis SRS (Use Case UML 2.5, 36 Activity Diagram per operasi, ERD Chen, RAT PostgreSQL 16), baseline SRS v0.3, serta finalisasi & audit konsistensi SRS v0.4 (98 halaman). |
 | 2026-12-13 | Week 4 | Penyelarasan kontrak API v0.4, penyusunan arsitektur & roadmap Android (`docs/ANDROID_ARCHITECTURE_ROADMAP_v0.1.md`), inisialisasi kerangka proyek Android Gradle Kotlin DSL Tahap 0, serta fondasi UI dan validasi form Login/Register. |
 | 2026-12-18 | Week 5 | Penyelarasan validasi password & kontrak API hingga `docs/API_CONTRACT_v0.6.md`, integrasi Login/Register ke backend dengan penyimpanan token terenkripsi, serta implementasi layar Dashboard inti (`GET /api/dashboard`) dengan build debug terakhir sukses. |
-| 2026-12-19 | Week 5 | Implementasi baca kategori (`GET /api/categories`) serta daftar/cari/filter/detail, pembuatan (`POST /api/targets`), edit target tabungan (`PUT /api/targets/{id}`), dan penyempurnaan UX form target Android (DatePicker Material 3, format Rupiah `BigDecimal`, pilihan status `Aktif`/`Dijeda`, field dinamis terarah + isi manual yang mempertahankan data tersimpan). |
+| 2026-12-19 | Week 5 | Implementasi baca kategori (`GET /api/categories`) serta CRUDS penuh Target Tabungan (`GET`/`POST`/`PUT`/`DELETE /api/targets`) pada backend dan Android, termasuk penyempurnaan UX form (DatePicker Material 3, format Rupiah `BigDecimal`, status edit `Aktif`/`Dijeda`, field dinamis terarah) dan dialog konfirmasi hapus target. |
 
 Pedoman proyek meminta pembaruan progres sekurang-kurangnya sekali setiap minggu dan minimal 30 commit nyata. Commit akan dibuat bertahap untuk mencatat perubahan yang benar-benar dikerjakan.
 
