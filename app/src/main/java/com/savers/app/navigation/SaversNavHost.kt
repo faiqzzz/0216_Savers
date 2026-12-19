@@ -85,6 +85,9 @@ fun SaversNavHost(appContainer: AppContainer) {
             if (user != null) {
                 val vm: DashboardViewModel = viewModel(factory = appContainer.dashboardViewModelFactory(user))
                 val state by vm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(user) {
+                    vm.syncUser(user)
+                }
                 LaunchedEffect(state.requiresLogin) {
                     if (state.requiresLogin) {
                         appContainer.secureTokenStorage.clearTokens()

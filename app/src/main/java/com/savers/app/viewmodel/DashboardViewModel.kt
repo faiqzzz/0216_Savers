@@ -6,6 +6,7 @@ import com.savers.app.data.repository.AuthUser
 import com.savers.app.data.repository.DashboardRepository
 import com.savers.app.data.repository.DashboardResult
 import com.savers.app.data.repository.DashboardSummary
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +19,16 @@ data class DashboardUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val requiresLogin: Boolean = false,
-)
+) {
+    /**
+     * Menyinkronkan perubahan profil/role user ke state Dashboard.
+     * Mengembalikan Pair(stateBaru, perluMuatUlang) agar tidak memicu refresh loop.
+     */
+    fun applySyncedUser(updatedUser: AuthUser): Pair<DashboardUiState, Boolean> {
+        if (updatedUser == user) return this to false
+        return copy(user = updatedUser) to true
+    }
+}
 
 class DashboardViewModel(
     user: AuthUser,
@@ -26,12 +36,25 @@ class DashboardViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(DashboardUiState(user = user))
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     init { refresh() }
 
+    fun syncUser(updatedUser: AuthUser) {
+        var shouldRefresh = false
+        _uiState.update { current ->
+            val (nextState, changed) = current.applySyncedUser(updatedUser)
+            shouldRefresh = changed
+            nextState
+        }
+        if (shouldRefresh) {
+            refresh()
+        }
+    }
+
     fun refresh() {
-        if (_uiState.value.isLoading) return
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val result = repository.load()) {
                 is DashboardResult.Success -> _uiState.update {
