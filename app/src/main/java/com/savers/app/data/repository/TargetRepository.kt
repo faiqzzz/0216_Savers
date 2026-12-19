@@ -1,0 +1,82 @@
+package com.savers.app.data.repository
+
+import com.savers.app.data.remote.ApiEnvelope
+import com.savers.app.data.remote.ApiErrorPayload
+import com.savers.app.data.remote.CategoryDto
+import com.savers.app.data.remote.CreateTargetRequest
+import com.savers.app.data.remote.SavingTargetDto
+import com.savers.app.data.remote.TargetApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import retrofit2.Response
+import java.io.IOException
+
+data class SavingCategory(val id: String, val name: String)
+data class SavingTarget(
+    val id: String,
+    val categoryId: String,
+    val categoryName: String,
+    val title: String,
+    val targetAmount: String,
+    val currentAmount: String,
+    val remainingAmount: String,
+    val progressPercentage: Float,
+    val deadline: String,
+    val status: String,
+)
+
+sealed interface TargetResult<out T> {
+    data class Success<T>(val data: T) : TargetResult<T>
+    data class Failure(val error: AuthFailure) : TargetResult<Nothing>
+}
+
+class TargetRepository(
+    private val api: TargetApi,
+    private val json: Json,
+) {
+    suspend fun loadCategories(): TargetResult<List<SavingCategory>> = execute({ api.getCategories() }) { list ->
+        list.map { SavingCategory(it.id, it.name) }
+    }
+
+    suspend fun loadTargets(query: String, status: String?): TargetResult<List<SavingTarget>> =
+        execute({ api.getTargets(query = query.ifBlank { null }, status = status) }) { list ->
+            list.map { it.toModel() }
+        }
+
+    suspend fun createTarget(request: CreateTargetRequest): TargetResult<SavingTarget> =
+        execute({ api.createTarget(request) }) { it.toModel() }
+
+    private suspend fun <Dto, Model> execute(
+        request: suspend () -> Response<ApiEnvelope<Dto>>,
+        transform: (Dto) -> Model,
+    ): TargetResult<Model> = try {
+        val response = request()
+        if (!response.isSuccessful) {
+            TargetResult.Failure(parseFailure(response.code(), response.errorBody()?.string()))
+        } else {
+            val body = response.body()?.data
+                ?: return TargetResult.Failure(AuthFailure("INVALID_RESPONSE", "Respons server tidak lengkap."))
+            TargetResult.Success(transform(body))
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: IOException) {
+        TargetResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung. Periksa koneksi dan coba lagi."))
+    } catch (_: SerializationException) {
+        TargetResult.Failure(AuthFailure("INVALID_RESPONSE", "Format respons server tidak dapat dibaca."))
+    } catch (_: Exception) {
+        TargetResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan. Coba lagi."))
+    }
+
+    private fun parseFailure(status: Int, raw: String?): AuthFailure {
+        val error = raw?.let { runCatching { json.decodeFromString<ApiErrorPayload>(it).error }.getOrNull() }
+        return AuthFailure(error?.code ?: "HTTP_$status", error?.message ?: "Permintaan gagal. Coba lagi.", error?.fields.orEmpty())
+    }
+
+    private fun SavingTargetDto.toModel() = SavingTarget(
+        id, categoryId, categoryName, title, targetAmount, currentAmount, remainingAmount,
+        progressPercentage.toFloat().coerceIn(0f, 100f), deadline, status,
+    )
+}

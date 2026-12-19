@@ -17,10 +17,12 @@ import com.savers.app.ui.auth.DashboardScreen
 import com.savers.app.ui.auth.LoginScreen
 import com.savers.app.ui.auth.RegisterScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
+import com.savers.app.ui.targets.TargetsScreen
 import com.savers.app.viewmodel.AppFoundationViewModel
 import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.RegisterViewModel
+import com.savers.app.viewmodel.TargetsViewModel
 
 @Composable
 fun SaversNavHost(appContainer: AppContainer) {
@@ -40,14 +42,9 @@ fun SaversNavHost(appContainer: AppContainer) {
                     }
                 }
             }
-            LoginScreen(
-                uiState = state,
-                onEmailChange = vm::onEmailChange,
-                onPasswordChange = vm::onPasswordChange,
-                onTogglePasswordVisibility = vm::onTogglePasswordVisibility,
-                onSubmit = vm::onSubmit,
-                onNavigateToRegister = { navController.navigate(AppRoute.REGISTER) { launchSingleTop = true } },
-            )
+            LoginScreen(state, vm::onEmailChange, vm::onPasswordChange, vm::onTogglePasswordVisibility, vm::onSubmit, {
+                navController.navigate(AppRoute.REGISTER) { launchSingleTop = true }
+            })
         }
 
         composable(route = AppRoute.REGISTER) {
@@ -72,9 +69,7 @@ fun SaversNavHost(appContainer: AppContainer) {
                 onToggleConfirmPasswordVisibility = vm::onToggleConfirmPasswordVisibility,
                 onSubmit = vm::onSubmit,
                 onNavigateToLogin = {
-                    if (!navController.popBackStack(route = AppRoute.LOGIN, inclusive = false)) {
-                        navController.navigate(AppRoute.LOGIN) { launchSingleTop = true }
-                    }
+                    if (!navController.popBackStack(route = AppRoute.LOGIN, inclusive = false)) navController.navigate(AppRoute.LOGIN) { launchSingleTop = true }
                 },
             )
         }
@@ -94,14 +89,41 @@ fun SaversNavHost(appContainer: AppContainer) {
                         }
                     }
                 }
-                DashboardScreen(state = state, onRetry = vm::refresh)
+                DashboardScreen(state = state, onRetry = vm::refresh, onOpenTargets = {
+                    navController.navigate(AppRoute.TARGETS) { launchSingleTop = true }
+                })
+            }
+        }
+
+        composable(route = AppRoute.TARGETS) {
+            val user = authenticatedUser
+            if (user != null) {
+                val vm: TargetsViewModel = viewModel(factory = appContainer.targetsViewModelFactory(user))
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                TargetsScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onQueryChange = vm::onQueryChange,
+                    onSearch = vm::onSearch,
+                    onStatusFilterChange = vm::onStatusFilterChange,
+                    onRefresh = vm::refresh,
+                    onOpenCreate = vm::onOpenCreate,
+                    onCloseCreate = vm::onCloseCreate,
+                    onTitleChange = vm::onTitleChange,
+                    onCategoryChange = vm::onCategoryChange,
+                    onAmountChange = vm::onAmountChange,
+                    onDeadlineChange = vm::onDeadlineChange,
+                    onCustomKeyChange = vm::onCustomKeyChange,
+                    onCustomValueChange = vm::onCustomValueChange,
+                    onSaveTarget = vm::onSaveTarget,
+                )
             }
         }
 
         composable(route = AppRoute.INITIAL) {
             val vm: AppFoundationViewModel = viewModel(factory = appContainer.appFoundationViewModelFactory)
             val state by vm.uiState.collectAsStateWithLifecycle()
-            InitialFoundationScreen(uiState = state)
+            InitialFoundationScreen(state)
         }
     }
 }

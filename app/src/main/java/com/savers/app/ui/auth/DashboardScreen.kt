@@ -32,6 +32,7 @@ import java.util.Locale
 fun DashboardScreen(
     state: DashboardUiState,
     onRetry: () -> Unit,
+    onOpenTargets: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
@@ -87,6 +88,8 @@ fun DashboardScreen(
                         Text("Setoran bulan ini ${formatRupiah(summary.monthlyDepositTotal)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
+
+                Button(onClick = onOpenTargets, modifier = Modifier.fillMaxWidth()) { Text("Lihat target tabungan") }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MetricCard("Pemasukan bulan ini", summary.monthlyIncomeTotal, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
