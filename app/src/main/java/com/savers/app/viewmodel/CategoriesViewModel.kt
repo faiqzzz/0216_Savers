@@ -8,6 +8,7 @@ import com.savers.app.data.repository.CategoryItem
 import com.savers.app.data.repository.CategoryRepository
 import com.savers.app.data.repository.CategoryResult
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,14 +52,18 @@ class CategoriesViewModel(
     private val _uiState = MutableStateFlow(CategoriesUiState(user = user))
     val uiState: StateFlow<CategoriesUiState> = _uiState.asStateFlow()
     private var refreshJob: Job? = null
+    private var searchDebounceJob: Job? = null
 
     init { refresh() }
 
     fun refresh() {
+        searchDebounceJob?.cancel()
         refreshJob?.cancel()
+        val querySnapshot = _uiState.value.query
+        val filterSnapshot = _uiState.value.typeFilter
         refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val res = repository.loadCategories(_uiState.value.query, _uiState.value.typeFilter)) {
+            when (val res = repository.loadCategories(querySnapshot, filterSnapshot)) {
                 is CategoryResult.Success -> _uiState.update {
                     it.copy(categories = res.data, isLoading = false, errorMessage = null)
                 }
@@ -69,8 +74,17 @@ class CategoriesViewModel(
         }
     }
 
-    fun onQueryChange(value: String) = _uiState.update { it.copy(query = value) }
-    fun onSearch() = refresh()
+    fun onQueryChange(value: String) {
+        if (value == _uiState.value.query) return
+        _uiState.update { it.copy(query = value) }
+        searchDebounceJob?.cancel()
+        refreshJob?.cancel()
+        searchDebounceJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            refresh()
+        }
+    }
+
     fun onTypeFilterChange(type: String?) {
         _uiState.update { it.copy(typeFilter = type) }
         refresh()
@@ -240,5 +254,6 @@ class CategoriesViewModel(
 
     private companion object {
         val COLOR_HEX_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
+        const val SEARCH_DEBOUNCE_MS = 350L
     }
 }

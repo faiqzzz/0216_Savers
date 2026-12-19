@@ -60,7 +60,6 @@ fun TargetsScreen(
     state: TargetsUiState,
     onBack: () -> Unit,
     onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
     onStatusFilterChange: (String?) -> Unit,
     onRefresh: () -> Unit,
     onOpenCreate: () -> Unit,
@@ -89,9 +88,20 @@ fun TargetsScreen(
                 Text("Target tabungan", style = MaterialTheme.typography.titleLarge)
                 Button(onClick = onOpenCreate) { Text("+ Target") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(value = state.query, onValueChange = onQueryChange, modifier = Modifier.weight(1f), label = { Text("Cari target") }, singleLine = true)
-                Button(onClick = onSearch) { Text("Cari") }
+            OutlinedTextField(
+                value = state.query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Cari target") },
+                trailingIcon = if (state.query.isNotEmpty()) {
+                    { TextButton(onClick = { onQueryChange("") }) { Text("✕") } }
+                } else {
+                    null
+                },
+                singleLine = true,
+            )
+            if (state.isLoading && state.targets.isNotEmpty()) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = state.statusFilter == null, onClick = { onStatusFilterChange(null) }, label = { Text("Semua") })

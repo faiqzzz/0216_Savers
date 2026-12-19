@@ -24,6 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -55,7 +56,6 @@ fun TransactionsScreen(
     state: TransactionsUiState,
     onBack: () -> Unit,
     onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
     onTypeFilterChange: (String?) -> Unit,
     onRefresh: () -> Unit,
     onOpenCreate: () -> Unit,
@@ -82,15 +82,20 @@ fun TransactionsScreen(
                 Text("Transaksi", style = MaterialTheme.typography.titleLarge)
                 Button(onClick = onOpenCreate) { Text("+ Catat") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = state.query,
-                    onValueChange = onQueryChange,
-                    modifier = Modifier.weight(1f),
-                    label = { Text("Cari catatan") },
-                    singleLine = true,
-                )
-                Button(onClick = onSearch) { Text("Cari") }
+            OutlinedTextField(
+                value = state.query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Cari catatan") },
+                trailingIcon = if (state.query.isNotEmpty()) {
+                    { TextButton(onClick = { onQueryChange("") }) { Text("✕") } }
+                } else {
+                    null
+                },
+                singleLine = true,
+            )
+            if (state.isLoading && state.transactions.isNotEmpty()) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = state.typeFilter == null, onClick = { onTypeFilterChange(null) }, label = { Text("Semua") })

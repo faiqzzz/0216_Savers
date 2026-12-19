@@ -11,6 +11,8 @@ import com.savers.app.data.repository.TargetRepository
 import com.savers.app.data.repository.TargetResult
 import com.savers.app.ui.targets.apiDecimalToInputText
 import com.savers.app.ui.targets.sanitizeRupiahInput
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -79,15 +81,20 @@ class TargetsViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TargetsUiState(user = user))
     val uiState: StateFlow<TargetsUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
+    private var searchDebounceJob: Job? = null
 
     init { refresh() }
 
     fun refresh() {
-        if (_uiState.value.isLoading) return
-        viewModelScope.launch {
+        searchDebounceJob?.cancel()
+        refreshJob?.cancel()
+        val querySnapshot = _uiState.value.query
+        val statusSnapshot = _uiState.value.statusFilter
+        refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val categories = repository.loadCategories()
-            val targets = repository.loadTargets(_uiState.value.query, _uiState.value.statusFilter)
+            val targets = repository.loadTargets(querySnapshot, statusSnapshot)
             _uiState.update { current ->
                 val categoryList = (categories as? TargetResult.Success)?.data ?: current.categories
                 val targetList = (targets as? TargetResult.Success)?.data
@@ -102,8 +109,17 @@ class TargetsViewModel(
         }
     }
 
-    fun onQueryChange(value: String) { _uiState.update { it.copy(query = value) } }
-    fun onSearch() = refresh()
+    fun onQueryChange(value: String) {
+        if (value == _uiState.value.query) return
+        _uiState.update { it.copy(query = value) }
+        searchDebounceJob?.cancel()
+        refreshJob?.cancel()
+        searchDebounceJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            refresh()
+        }
+    }
+
     fun onStatusFilterChange(value: String?) {
         _uiState.update { it.copy(statusFilter = value) }
         refresh()
@@ -407,5 +423,6 @@ class TargetsViewModel(
     private companion object {
         val MAX_TARGET_AMOUNT = BigDecimal("9999999999999.99")
         const val MAX_CUSTOM_FIELDS_BYTES = 16 * 1024
+        const val SEARCH_DEBOUNCE_MS = 350L
     }
 }

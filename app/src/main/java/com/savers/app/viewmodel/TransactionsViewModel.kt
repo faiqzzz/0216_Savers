@@ -12,6 +12,8 @@ import com.savers.app.data.repository.TransactionRepository
 import com.savers.app.data.repository.TransactionResult
 import com.savers.app.ui.targets.apiDecimalToInputText
 import com.savers.app.ui.targets.sanitizeRupiahInput
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,16 +80,21 @@ class TransactionsViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TransactionsUiState(user = user))
     val uiState: StateFlow<TransactionsUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
+    private var searchDebounceJob: Job? = null
 
     init { refresh() }
 
     fun refresh() {
-        if (_uiState.value.isLoading) return
-        viewModelScope.launch {
+        searchDebounceJob?.cancel()
+        refreshJob?.cancel()
+        val querySnapshot = _uiState.value.query
+        val filterSnapshot = _uiState.value.typeFilter
+        refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val categoriesRes = repository.loadCategories()
             val targetsRes = repository.loadTargets()
-            val txRes = repository.loadTransactions(_uiState.value.query, _uiState.value.typeFilter)
+            val txRes = repository.loadTransactions(querySnapshot, filterSnapshot)
             _uiState.update { current ->
                 val catList = (categoriesRes as? TransactionResult.Success)?.data ?: current.categories
                 val tgtList = (targetsRes as? TransactionResult.Success)?.data ?: current.targets
@@ -105,8 +112,17 @@ class TransactionsViewModel(
         }
     }
 
-    fun onQueryChange(value: String) = _uiState.update { it.copy(query = value) }
-    fun onSearch() = refresh()
+    fun onQueryChange(value: String) {
+        if (value == _uiState.value.query) return
+        _uiState.update { it.copy(query = value) }
+        searchDebounceJob?.cancel()
+        refreshJob?.cancel()
+        searchDebounceJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            refresh()
+        }
+    }
+
     fun onTypeFilterChange(type: String?) {
         _uiState.update { it.copy(typeFilter = type) }
         refresh()
@@ -375,6 +391,7 @@ class TransactionsViewModel(
 
     private companion object {
         val MAX_AMOUNT = BigDecimal("9999999999999.99")
+        const val SEARCH_DEBOUNCE_MS = 350L
 
         fun formatRupiahPlain(amount: BigDecimal): String =
             NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID")).apply {
