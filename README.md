@@ -73,7 +73,7 @@ Konfigurasi `API_BASE_URL` default lokal berada di `gradle.properties` (`http://
 - [ ] CRUDS lengkap Kategori, Rencana Berkala (`PRO`), Anggaran Bulanan (`PRO`), halaman Profil & simulasi paket, refresh/pemulihan sesi otomatis Android, cache offline dashboard, rincian Dashboard PRO, serta ekspor laporan lokal diimplementasikan.
 - [ ] Fitur, keamanan, integrasi API, serta penanganan kondisi gagal diverifikasi menyeluruh.
 
-Login/Register, Dashboard inti, baca kategori, CRUDS penuh Target Tabungan, serta fondasi CRUDS Transaksi & Setoran Target (`DEPOSIT`, `INCOME`, `EXPENSE`) telah diimplementasikan (seluruh endpoint target & transaksi lulus 21/21 tes backend dan smoke test PostgreSQL lokal; build debug Android lulus dan menunggu uji manual setelah login di emulator). CRUDS Kategori, Rencana Berkala (`PRO`), Anggaran Bulanan (`PRO`), halaman Profil, refresh/pemulihan sesi otomatis, cache offline dashboard, rincian PRO, dan ekspor laporan lokal belum diimplementasikan.
+Login/Register, Dashboard inti, baca kategori, CRUDS penuh Target Tabungan, serta fondasi CRUDS Transaksi & Setoran Target (`DEPOSIT`, `INCOME`, `EXPENSE`) telah diimplementasikan (seluruh endpoint target & transaksi lulus 21/21 tes backend dan smoke test PostgreSQL lokal; build debug Android lulus serta daftar transaksi, setoran/pemasukan/pengeluaran, edit, dan hapus telah dicoba di emulator). CRUDS Kategori, Rencana Berkala (`PRO`), Anggaran Bulanan (`PRO`), halaman Profil, refresh/pemulihan sesi otomatis, cache offline dashboard, rincian PRO, dan ekspor laporan lokal belum diimplementasikan.
 
 ## Progres
 
