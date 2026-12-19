@@ -18,12 +18,14 @@ import com.savers.app.ui.auth.LoginScreen
 import com.savers.app.ui.auth.RegisterScreen
 import com.savers.app.ui.categories.CategoriesScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
+import com.savers.app.ui.profile.ProfileScreen
 import com.savers.app.ui.targets.TargetsScreen
 import com.savers.app.ui.transactions.TransactionsScreen
 import com.savers.app.viewmodel.AppFoundationViewModel
 import com.savers.app.viewmodel.CategoriesViewModel
 import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
+import com.savers.app.viewmodel.ProfileViewModel
 import com.savers.app.viewmodel.RegisterViewModel
 import com.savers.app.viewmodel.TargetsViewModel
 import com.savers.app.viewmodel.TransactionsViewModel
@@ -104,6 +106,9 @@ fun SaversNavHost(appContainer: AppContainer) {
                     },
                     onOpenCategories = {
                         navController.navigate(AppRoute.CATEGORIES) { launchSingleTop = true }
+                    },
+                    onOpenProfile = {
+                        navController.navigate(AppRoute.PROFILE) { launchSingleTop = true }
                     },
                 )
             }
@@ -189,6 +194,37 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onRequestDelete = vm::onRequestDelete,
                     onDismissDelete = vm::onDismissDelete,
                     onConfirmDelete = vm::onConfirmDelete,
+                )
+            }
+        }
+
+        composable(route = AppRoute.PROFILE) {
+            val user = authenticatedUser
+            if (user != null) {
+                val vm: ProfileViewModel = viewModel(factory = appContainer.profileViewModelFactory(user))
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(state.updatedUser) {
+                    state.updatedUser?.let { updated -> authenticatedUser = updated }
+                }
+                LaunchedEffect(state.loggedOut) {
+                    if (state.loggedOut) {
+                        authenticatedUser = null
+                        navController.navigate(AppRoute.LOGIN) {
+                            popUpTo(0) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                ProfileScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onRefresh = vm::refresh,
+                    onNameChange = vm::onNameChange,
+                    onSaveProfile = vm::onSaveProfile,
+                    onSwitchPlan = vm::onSwitchPlan,
+                    onRequestLogout = vm::onRequestLogout,
+                    onDismissLogout = vm::onDismissLogout,
+                    onConfirmLogout = vm::onConfirmLogout,
                 )
             }
         }

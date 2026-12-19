@@ -1,0 +1,125 @@
+package com.savers.app.data.repository
+
+import com.savers.app.data.local.SecureTokenStorage
+import com.savers.app.data.remote.ApiEnvelope
+import com.savers.app.data.remote.ApiErrorPayload
+import com.savers.app.data.remote.LogoutRequest
+import com.savers.app.data.remote.ProfileApi
+import com.savers.app.data.remote.ProfileDto
+import com.savers.app.data.remote.SwitchPlanRequest
+import com.savers.app.data.remote.UpdateProfileRequest
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import retrofit2.Response
+import java.io.IOException
+
+data class UserProfile(
+    val id: String,
+    val name: String,
+    val email: String,
+    val role: String,
+    val preferences: Map<String, String> = emptyMap(),
+)
+
+sealed interface ProfileResult<out T> {
+    data class Success<T>(val data: T) : ProfileResult<T>
+    data class Failure(val error: AuthFailure) : ProfileResult<Nothing>
+}
+
+class ProfileRepository(
+    private val api: ProfileApi,
+    private val tokenStorage: SecureTokenStorage,
+    private val json: Json,
+) {
+    suspend fun loadProfile(): ProfileResult<UserProfile> =
+        execute({ api.getProfile() }) { it.toModel() }
+
+    suspend fun updateProfile(name: String, preferences: Map<String, String>): ProfileResult<UserProfile> =
+        execute({ api.updateProfile(UpdateProfileRequest(name = name, preferences = preferences)) }) { it.toModel() }
+
+    /**
+     * Mencabut refresh token di server (best-effort saat online) dan selalu
+     * menghapus token terenkripsi lokal secara langsung.
+     */
+    suspend fun logout() {
+        val refreshToken = runCatching { tokenStorage.readRefreshToken() }.getOrNull()
+        try {
+            if (!refreshToken.isNullOrBlank()) {
+                runCatching { api.logout(LogoutRequest(refreshToken = refreshToken)) }
+            }
+        } finally {
+            tokenStorage.clearTokens()
+        }
+    }
+
+    suspend fun switchPlan(targetRole: String): ProfileResult<AuthUser> = try {
+        val response = api.switchPlan(SwitchPlanRequest(targetRole = targetRole))
+        if (!response.isSuccessful) {
+            ProfileResult.Failure(parseFailure(response.code(), response.errorBody()?.string()))
+        } else {
+            val session = response.body()?.data
+                ?: return ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Respons server tidak lengkap."))
+            tokenStorage.saveTokens(session.accessToken, session.refreshToken)
+            ProfileResult.Success(
+                AuthUser(
+                    id = session.user.id,
+                    name = session.user.name,
+                    email = session.user.email,
+                    role = session.user.role,
+                ),
+            )
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: IOException) {
+        ProfileResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung. Periksa koneksi dan coba lagi."))
+    } catch (_: SerializationException) {
+        ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Format respons server tidak dapat dibaca."))
+    } catch (_: Exception) {
+        ProfileResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan. Coba lagi."))
+    }
+
+    private suspend fun <Dto, Model> execute(
+        request: suspend () -> Response<ApiEnvelope<Dto>>,
+        transform: (Dto) -> Model,
+    ): ProfileResult<Model> = try {
+        val response = request()
+        if (!response.isSuccessful) {
+            ProfileResult.Failure(parseFailure(response.code(), response.errorBody()?.string()))
+        } else {
+            val body = response.body()?.data
+                ?: return ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Respons server tidak lengkap."))
+            ProfileResult.Success(transform(body))
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: IOException) {
+        ProfileResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung. Periksa koneksi dan coba lagi."))
+    } catch (_: SerializationException) {
+        ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Format respons server tidak dapat dibaca."))
+    } catch (_: Exception) {
+        ProfileResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan. Coba lagi."))
+    }
+
+    private fun parseFailure(status: Int, raw: String?): AuthFailure {
+        val error = raw?.let { runCatching { json.decodeFromString<ApiErrorPayload>(it).error }.getOrNull() }
+        return AuthFailure(
+            code = error?.code ?: "HTTP_$status",
+            message = error?.message ?: "Permintaan gagal. Coba lagi.",
+            fields = error?.fields.orEmpty(),
+        )
+    }
+
+    private fun ProfileDto.toModel() = UserProfile(
+        id = id,
+        name = name,
+        email = email,
+        role = role,
+        preferences = preferences.entries.associate { (key, element) ->
+            key to ((element as? JsonPrimitive)?.content ?: element.toString())
+        },
+    )
+}
