@@ -1,5 +1,6 @@
 package com.savers.app.data.repository
 
+import com.savers.app.data.local.DashboardCacheStorage
 import com.savers.app.data.remote.ApiEnvelope
 import com.savers.app.data.remote.ApiErrorPayload
 import com.savers.app.data.remote.DashboardApi
@@ -60,29 +61,42 @@ data class PriorityTarget(
 
 sealed interface DashboardResult {
     data class Success(val summary: DashboardSummary) : DashboardResult
+    data class OfflineCached(val summary: DashboardSummary, val cachedAtMillis: Long) : DashboardResult
+    data class OfflineEmpty(val message: String) : DashboardResult
     data class Failure(val error: AuthFailure, val requiresLogin: Boolean = false) : DashboardResult
 }
 
 class DashboardRepository(
     private val api: DashboardApi,
     private val json: Json,
+    private val cacheStorage: DashboardCacheStorage? = null,
 ) {
-    suspend fun load(): DashboardResult {
+    suspend fun load(user: AuthUser): DashboardResult {
         return try {
             val response = api.getDashboard()
             if (!response.isSuccessful) {
                 val failure = parseFailure(response.code(), response.errorBody()?.string())
                 return DashboardResult.Failure(failure, requiresLogin = response.code() == 401)
             }
-            val dto = response.body()?.data
+            val rawDto = response.body()?.data
                 ?: return DashboardResult.Failure(AuthFailure("INVALID_RESPONSE", "Respons dashboard tidak lengkap."))
-            DashboardResult.Success(dto.toSummary())
+            val safeDto = if (user.role == "PRO") rawDto else rawDto.copy(budgetSummary = null)
+            runCatching { cacheStorage?.save(user, safeDto) }
+            DashboardResult.Success(safeDto.toSummary())
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: IOException) {
-            DashboardResult.Failure(
-                AuthFailure("NETWORK_ERROR", "Dashboard gagal dimuat. Periksa koneksi dan coba lagi."),
-            )
+            val cached = runCatching { cacheStorage?.readForUser(user.id, user.role) }.getOrNull()
+            if (cached != null) {
+                DashboardResult.OfflineCached(
+                    summary = cached.dashboard.toSummary(),
+                    cachedAtMillis = cached.cachedAtMillis,
+                )
+            } else {
+                DashboardResult.OfflineEmpty(
+                    "Tidak ada koneksi internet dan belum ada data Dashboard tersimpan. Hubungkan internet untuk memuat data pertama kali.",
+                )
+            }
         } catch (_: SerializationException) {
             DashboardResult.Failure(
                 AuthFailure("INVALID_RESPONSE", "Format data dashboard tidak dapat dibaca."),

@@ -1,5 +1,6 @@
 package com.savers.app.data.remote
 
+import com.savers.app.data.local.DashboardCacheStorage
 import com.savers.app.data.local.ReminderScheduler
 import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.repository.AuthUser
@@ -91,6 +92,7 @@ class TokenRefreshCoordinator(
     private val refreshExecutor: RefreshAuthExecutor,
     private val sessionManager: SessionManager? = null,
     private val reminderScheduler: ReminderScheduler? = null,
+    private val dashboardCacheStorage: DashboardCacheStorage? = null,
 ) {
     private val lock = Any()
     @Volatile
@@ -142,6 +144,7 @@ class TokenRefreshCoordinator(
         lastRefreshedUser = null
         runBlocking(Dispatchers.IO) {
             tokenStorage.clearTokens()
+            runCatching { dashboardCacheStorage?.clear() }
         }
         reminderScheduler?.cancelAll()
         sessionManager?.clearSession(message)

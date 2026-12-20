@@ -1,5 +1,6 @@
 package com.savers.app.data.repository
 
+import com.savers.app.data.local.DashboardCacheStorage
 import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.remote.ApiErrorPayload
 import com.savers.app.data.remote.AuthApi
@@ -44,6 +45,7 @@ class AuthRepository(
     private val tokenStorage: SecureTokenStorage,
     private val json: Json,
     private val profileApi: ProfileApi? = null,
+    private val dashboardCacheStorage: DashboardCacheStorage? = null,
 ) {
     suspend fun restoreSession(): SessionRestoreResult {
         val accessToken = runCatching { tokenStorage.readAccessToken() }.getOrNull()
@@ -70,6 +72,7 @@ class AuthRepository(
                 }
             } else if (response.code() == 401) {
                 tokenStorage.clearTokens()
+                runCatching { dashboardCacheStorage?.clear() }
                 SessionRestoreResult.NoSession(
                     notice = "Sesi Anda telah berakhir. Silakan masuk kembali.",
                 )
@@ -79,7 +82,12 @@ class AuthRepository(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: IOException) {
-            SessionRestoreResult.NetworkError("Tidak dapat terhubung ke server untuk memulihkan sesi. Periksa koneksi Anda.")
+            val cached = runCatching { dashboardCacheStorage?.readAnyValidSnapshot() }.getOrNull()
+            if (cached != null) {
+                SessionRestoreResult.Restored(cached.user)
+            } else {
+                SessionRestoreResult.NetworkError("Tidak dapat terhubung ke server untuk memulihkan sesi. Periksa koneksi Anda.")
+            }
         } catch (_: Exception) {
             SessionRestoreResult.NetworkError("Terjadi kesalahan saat memulihkan sesi. Coba lagi.")
         }
@@ -111,6 +119,7 @@ class AuthRepository(
                     AuthFailure("INVALID_RESPONSE", "Server mengirim respons yang tidak lengkap."),
                 )
 
+            runCatching { dashboardCacheStorage?.clear() }
             tokenStorage.saveTokens(session.accessToken, session.refreshToken)
             AuthResult.Success(
                 AuthUser(

@@ -29,6 +29,9 @@ import com.savers.app.ui.budgets.formatIndonesianPeriod
 import com.savers.app.viewmodel.DashboardUiState
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
@@ -76,11 +79,54 @@ fun DashboardScreen(
                 }
             }
 
-            state.errorMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
+            if (state.isOfflineReadOnly && state.summary != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "Mode Offline — Baca Saja",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                        state.cachedAtMillis?.let { ts ->
+                            Text(
+                                "Snapshot terakhir: ${formatSnapshotWib(ts)}. Perubahan finansial memerlukan koneksi internet.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                        }
+                        OutlinedButton(onClick = onRetry, enabled = !state.isLoading) {
+                            Text("Muat ulang data terbaru")
+                        }
+                    }
+                }
+            }
+
+            if (state.isOfflineEmpty) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Mode Offline — Belum Ada Data Tersimpan", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            state.errorMessage ?: "Dashboard belum pernah dimuat saat online. Hubungkan internet lalu coba lagi.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         Button(onClick = onRetry) { Text("Coba lagi") }
+                        OutlinedButton(onClick = onOpenReports) { Text("Buka Arsip Laporan Lokal") }
+                    }
+                }
+            } else {
+                state.errorMessage?.let { message ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
+                            Button(onClick = onRetry) { Text("Coba lagi") }
+                        }
                     }
                 }
             }
@@ -98,19 +144,20 @@ fun DashboardScreen(
                     }
                 }
 
+                val onlineActionsEnabled = !state.isOfflineReadOnly
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = onOpenTargets, modifier = Modifier.weight(1f)) { Text("Target tabungan") }
-                    OutlinedButton(onClick = onOpenTransactions, modifier = Modifier.weight(1f)) { Text("Transaksi") }
+                    Button(onClick = onOpenTargets, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) { Text("Target tabungan") }
+                    OutlinedButton(onClick = onOpenTransactions, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) { Text("Transaksi") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onOpenCategories, modifier = Modifier.weight(1f)) { Text("Kategori") }
+                    OutlinedButton(onClick = onOpenCategories, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) { Text("Kategori") }
                     OutlinedButton(onClick = onOpenProfile, modifier = Modifier.weight(1f)) { Text("Profil") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onOpenRecurringPlans, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = onOpenRecurringPlans, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) {
                         Text(if (state.user.role == "PRO") "Rencana Berkala" else "Rencana (PRO)")
                     }
-                    OutlinedButton(onClick = onOpenBudgets, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = onOpenBudgets, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) {
                         Text(if (state.user.role == "PRO") "Anggaran" else "Anggaran (PRO)")
                     }
                 }
@@ -242,6 +289,12 @@ private fun ProBudgetSummaryCard(budgetSummary: DashboardBudgetSummary, onOpenBu
         }
     }
 }
+
+private val SNAPSHOT_WIB_FORMATTER = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm 'WIB'", Locale.forLanguageTag("id-ID"))
+    .withZone(ZoneId.of("Asia/Jakarta"))
+
+private fun formatSnapshotWib(millis: Long): String =
+    SNAPSHOT_WIB_FORMATTER.format(Instant.ofEpochMilli(millis))
 
 private fun formatRupiah(raw: String): String {
     val amount = raw.toBigDecimalOrNull() ?: BigDecimal.ZERO

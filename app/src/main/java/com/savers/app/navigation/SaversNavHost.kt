@@ -168,6 +168,7 @@ fun SaversNavHost(appContainer: AppContainer) {
                 LaunchedEffect(state.requiresLogin) {
                     if (state.requiresLogin) {
                         appContainer.secureTokenStorage.clearTokens()
+                        appContainer.dashboardCacheStorage.clear()
                         appContainer.reminderScheduler.cancelAll()
                         appContainer.sessionManager.clearSession("Sesi berakhir. Silakan masuk kembali.")
                     }

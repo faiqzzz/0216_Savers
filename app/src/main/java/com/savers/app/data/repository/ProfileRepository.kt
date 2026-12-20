@@ -1,5 +1,6 @@
 package com.savers.app.data.repository
 
+import com.savers.app.data.local.DashboardCacheStorage
 import com.savers.app.data.local.ReminderScheduler
 import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.remote.ApiEnvelope
@@ -35,6 +36,7 @@ class ProfileRepository(
     private val tokenStorage: SecureTokenStorage,
     private val reminderScheduler: ReminderScheduler,
     private val json: Json,
+    private val dashboardCacheStorage: DashboardCacheStorage? = null,
 ) {
     suspend fun loadProfile(): ProfileResult<UserProfile> =
         execute({ api.getProfile() }) { it.toModel() }
@@ -54,6 +56,7 @@ class ProfileRepository(
             }
         } finally {
             tokenStorage.clearTokens()
+            runCatching { dashboardCacheStorage?.clear() }
             reminderScheduler.cancelAll()
         }
     }
@@ -66,6 +69,7 @@ class ProfileRepository(
             val session = response.body()?.data
                 ?: return ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Respons server tidak lengkap."))
             tokenStorage.saveTokens(session.accessToken, session.refreshToken)
+            runCatching { dashboardCacheStorage?.clear() }
             if (session.user.role != "PRO") {
                 reminderScheduler.cancelAll()
             }

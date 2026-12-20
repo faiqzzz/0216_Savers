@@ -7,7 +7,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.savers.app.BuildConfig
 import com.savers.app.data.local.AndroidKeystoreCrypto
+import com.savers.app.data.local.DashboardCacheStorage
 import com.savers.app.data.local.DataStoreSecureTokenStorage
+import com.savers.app.data.local.FileDashboardCacheStorage
 import com.savers.app.data.local.LocalReportStorage
 import com.savers.app.data.local.ReminderScheduler
 import com.savers.app.data.local.SecureTokenStorage
@@ -59,6 +61,7 @@ interface AppContainer {
     val retrofit: Retrofit
     val preferencesDataStore: DataStore<Preferences>
     val secureTokenStorage: SecureTokenStorage
+    val dashboardCacheStorage: DashboardCacheStorage
     val sessionManager: SessionManager
     val tokenRefreshCoordinator: TokenRefreshCoordinator
     val reminderScheduler: ReminderScheduler
@@ -95,6 +98,7 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
             refreshExecutor = OkHttpRefreshAuthExecutor(BuildConfig.API_BASE_URL, refreshOkHttpClient, json),
             sessionManager = sessionManager,
             reminderScheduler = reminderScheduler,
+            dashboardCacheStorage = dashboardCacheStorage,
         )
     }
     override val okHttpClient: OkHttpClient by lazy {
@@ -106,6 +110,13 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
     override val retrofit: Retrofit by lazy { ApiClientFactory.createRetrofit(BuildConfig.API_BASE_URL, okHttpClient, json) }
     override val preferencesDataStore: DataStore<Preferences> get() = appContext.saversDataStore
     override val secureTokenStorage: SecureTokenStorage by lazy { DataStoreSecureTokenStorage(preferencesDataStore, AndroidKeystoreCrypto()) }
+    override val dashboardCacheStorage: DashboardCacheStorage by lazy {
+        FileDashboardCacheStorage(
+            context = appContext,
+            crypto = AndroidKeystoreCrypto(keyAlias = "savers_dashboard_cache_aes_gcm_key"),
+            json = json,
+        )
+    }
     override val reminderScheduler: ReminderScheduler by lazy { WorkManagerRecurringReminderScheduler(appContext) }
     override val authRepository: AuthRepository by lazy {
         AuthRepository(
@@ -113,10 +124,21 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
             tokenStorage = secureTokenStorage,
             json = json,
             profileApi = retrofit.create(ProfileApi::class.java),
+            dashboardCacheStorage = dashboardCacheStorage,
         )
     }
-    override val dashboardRepository: DashboardRepository by lazy { DashboardRepository(retrofit.create(DashboardApi::class.java), json) }
-    override val profileRepository: ProfileRepository by lazy { ProfileRepository(retrofit.create(ProfileApi::class.java), secureTokenStorage, reminderScheduler, json) }
+    override val dashboardRepository: DashboardRepository by lazy {
+        DashboardRepository(retrofit.create(DashboardApi::class.java), json, dashboardCacheStorage)
+    }
+    override val profileRepository: ProfileRepository by lazy {
+        ProfileRepository(
+            api = retrofit.create(ProfileApi::class.java),
+            tokenStorage = secureTokenStorage,
+            reminderScheduler = reminderScheduler,
+            json = json,
+            dashboardCacheStorage = dashboardCacheStorage,
+        )
+    }
     override val categoryRepository: CategoryRepository by lazy { CategoryRepository(retrofit.create(CategoryApi::class.java), json) }
     override val targetRepository: TargetRepository by lazy { TargetRepository(retrofit.create(TargetApi::class.java), json) }
     override val transactionRepository: TransactionRepository by lazy { TransactionRepository(retrofit.create(TransactionApi::class.java), json) }

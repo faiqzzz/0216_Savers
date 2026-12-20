@@ -19,6 +19,9 @@ data class DashboardUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val requiresLogin: Boolean = false,
+    val isOfflineReadOnly: Boolean = false,
+    val cachedAtMillis: Long? = null,
+    val isOfflineEmpty: Boolean = false,
 ) {
     /**
      * Menyinkronkan perubahan profil/role user ke state Dashboard.
@@ -26,7 +29,12 @@ data class DashboardUiState(
      */
     fun applySyncedUser(updatedUser: AuthUser): Pair<DashboardUiState, Boolean> {
         if (updatedUser == user) return this to false
-        return copy(user = updatedUser) to true
+        val nextSummary = if (updatedUser.role != "PRO") {
+            summary?.copy(budgetSummary = null)
+        } else {
+            summary
+        }
+        return copy(user = updatedUser, summary = nextSummary) to true
     }
 }
 
@@ -54,11 +62,39 @@ class DashboardViewModel(
 
     fun refresh() {
         refreshJob?.cancel()
+        val currentUser = _uiState.value.user
         refreshJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            when (val result = repository.load()) {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, isOfflineEmpty = false) }
+            when (val result = repository.load(currentUser)) {
                 is DashboardResult.Success -> _uiState.update {
-                    it.copy(summary = result.summary, isLoading = false, errorMessage = null)
+                    it.copy(
+                        summary = result.summary,
+                        isLoading = false,
+                        errorMessage = null,
+                        isOfflineReadOnly = false,
+                        cachedAtMillis = null,
+                        isOfflineEmpty = false,
+                    )
+                }
+                is DashboardResult.OfflineCached -> _uiState.update {
+                    it.copy(
+                        summary = result.summary,
+                        isLoading = false,
+                        errorMessage = null,
+                        isOfflineReadOnly = true,
+                        cachedAtMillis = result.cachedAtMillis,
+                        isOfflineEmpty = false,
+                    )
+                }
+                is DashboardResult.OfflineEmpty -> _uiState.update {
+                    it.copy(
+                        summary = null,
+                        isLoading = false,
+                        errorMessage = result.message,
+                        isOfflineReadOnly = true,
+                        cachedAtMillis = null,
+                        isOfflineEmpty = true,
+                    )
                 }
                 is DashboardResult.Failure -> _uiState.update {
                     it.copy(
