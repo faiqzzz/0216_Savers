@@ -41,6 +41,7 @@ fun DashboardScreen(
     onOpenProfile: () -> Unit,
     onOpenRecurringPlans: () -> Unit,
     onOpenBudgets: () -> Unit,
+    onOpenReports: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
@@ -112,6 +113,9 @@ fun DashboardScreen(
                     OutlinedButton(onClick = onOpenBudgets, modifier = Modifier.weight(1f)) {
                         Text(if (state.user.role == "PRO") "Anggaran" else "Anggaran (PRO)")
                     }
+                }
+                OutlinedButton(onClick = onOpenReports, modifier = Modifier.fillMaxWidth()) {
+                    Text("Laporan & Arsip Lokal")
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

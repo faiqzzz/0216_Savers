@@ -22,6 +22,7 @@ import com.savers.app.ui.categories.CategoriesScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
 import com.savers.app.ui.profile.ProfileScreen
 import com.savers.app.ui.recurring.RecurringPlansScreen
+import com.savers.app.ui.reports.ReportsScreen
 import com.savers.app.ui.targets.TargetsScreen
 import com.savers.app.ui.transactions.TransactionsScreen
 import com.savers.app.viewmodel.AppFoundationViewModel
@@ -32,6 +33,7 @@ import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.ProfileViewModel
 import com.savers.app.viewmodel.RecurringPlansViewModel
 import com.savers.app.viewmodel.RegisterViewModel
+import com.savers.app.viewmodel.ReportsViewModel
 import com.savers.app.viewmodel.TargetsViewModel
 import com.savers.app.viewmodel.TransactionsViewModel
 
@@ -135,6 +137,9 @@ fun SaversNavHost(appContainer: AppContainer) {
                     },
                     onOpenBudgets = {
                         navController.navigate(AppRoute.BUDGETS) { launchSingleTop = true }
+                    },
+                    onOpenReports = {
+                        navController.navigate(AppRoute.REPORTS) { launchSingleTop = true }
                     },
                 )
             }
@@ -330,6 +335,35 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onWarningPercentChange = vm::onWarningPercentChange,
                     onCriticalPercentChange = vm::onCriticalPercentChange,
                     onSaveBudget = vm::onSaveBudget,
+                    onRequestDelete = vm::onRequestDelete,
+                    onDismissDelete = vm::onDismissDelete,
+                    onConfirmDelete = vm::onConfirmDelete,
+                )
+            }
+        }
+
+        composable(route = AppRoute.REPORTS) {
+            val user = authenticatedUser
+            if (user != null) {
+                val vm: ReportsViewModel = viewModel(factory = appContainer.reportsViewModelFactory(user))
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(user) {
+                    vm.syncUser(user)
+                }
+                ReportsScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onOpenProfile = {
+                        navController.navigate(AppRoute.PROFILE) { launchSingleTop = true }
+                    },
+                    onFromDateSelected = vm::onFromDateSelected,
+                    onToDateSelected = vm::onToDateSelected,
+                    onFormatSelected = vm::onFormatSelected,
+                    onExportReport = vm::onExportReport,
+                    onCancelExport = vm::onCancelExport,
+                    onRefreshArchives = vm::loadArchives,
+                    onOpenArchive = vm::onOpenArchive,
+                    onClosePreview = vm::onClosePreview,
                     onRequestDelete = vm::onRequestDelete,
                     onDismissDelete = vm::onDismissDelete,
                     onConfirmDelete = vm::onConfirmDelete,

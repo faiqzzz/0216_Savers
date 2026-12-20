@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.savers.app.BuildConfig
 import com.savers.app.data.local.AndroidKeystoreCrypto
 import com.savers.app.data.local.DataStoreSecureTokenStorage
+import com.savers.app.data.local.LocalReportStorage
 import com.savers.app.data.local.ReminderScheduler
 import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.local.WorkManagerRecurringReminderScheduler
@@ -19,6 +20,7 @@ import com.savers.app.data.remote.CategoryApi
 import com.savers.app.data.remote.DashboardApi
 import com.savers.app.data.remote.ProfileApi
 import com.savers.app.data.remote.RecurringPlanApi
+import com.savers.app.data.remote.ReportApi
 import com.savers.app.data.remote.TargetApi
 import com.savers.app.data.remote.TransactionApi
 import com.savers.app.data.repository.AuthRepository
@@ -28,6 +30,7 @@ import com.savers.app.data.repository.CategoryRepository
 import com.savers.app.data.repository.DashboardRepository
 import com.savers.app.data.repository.ProfileRepository
 import com.savers.app.data.repository.RecurringPlanRepository
+import com.savers.app.data.repository.ReportRepository
 import com.savers.app.data.repository.TargetRepository
 import com.savers.app.data.repository.TransactionRepository
 import com.savers.app.viewmodel.AppFoundationViewModel
@@ -38,6 +41,7 @@ import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.ProfileViewModel
 import com.savers.app.viewmodel.RecurringPlansViewModel
 import com.savers.app.viewmodel.RegisterViewModel
+import com.savers.app.viewmodel.ReportsViewModel
 import com.savers.app.viewmodel.TargetsViewModel
 import com.savers.app.viewmodel.TransactionsViewModel
 import kotlinx.serialization.json.Json
@@ -59,6 +63,7 @@ interface AppContainer {
     val transactionRepository: TransactionRepository
     val recurringPlanRepository: RecurringPlanRepository
     val budgetRepository: BudgetRepository
+    val reportRepository: ReportRepository
     val appFoundationViewModelFactory: ViewModelProvider.Factory
     val loginViewModelFactory: ViewModelProvider.Factory
     val registerViewModelFactory: ViewModelProvider.Factory
@@ -69,6 +74,7 @@ interface AppContainer {
     fun transactionsViewModelFactory(user: AuthUser): ViewModelProvider.Factory
     fun recurringPlansViewModelFactory(user: AuthUser): ViewModelProvider.Factory
     fun budgetsViewModelFactory(user: AuthUser): ViewModelProvider.Factory
+    fun reportsViewModelFactory(user: AuthUser): ViewModelProvider.Factory
 }
 
 class DefaultAppContainer(private val appContext: Context) : AppContainer {
@@ -86,6 +92,7 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
     override val transactionRepository: TransactionRepository by lazy { TransactionRepository(retrofit.create(TransactionApi::class.java), json) }
     override val recurringPlanRepository: RecurringPlanRepository by lazy { RecurringPlanRepository(retrofit.create(RecurringPlanApi::class.java), json) }
     override val budgetRepository: BudgetRepository by lazy { BudgetRepository(retrofit.create(BudgetApi::class.java), json) }
+    override val reportRepository: ReportRepository by lazy { ReportRepository(retrofit.create(ReportApi::class.java), LocalReportStorage(appContext), json) }
 
     override val appFoundationViewModelFactory: ViewModelProvider.Factory by lazy { factory { AppFoundationViewModel(BuildConfig.API_BASE_URL) } }
     override val loginViewModelFactory: ViewModelProvider.Factory by lazy { factory { LoginViewModel(authRepository) } }
@@ -97,6 +104,7 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
     override fun transactionsViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { TransactionsViewModel(user, transactionRepository) }
     override fun recurringPlansViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { RecurringPlansViewModel(user, recurringPlanRepository, reminderScheduler) }
     override fun budgetsViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { BudgetsViewModel(user, budgetRepository) }
+    override fun reportsViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { ReportsViewModel(user, reportRepository) }
 
     private inline fun <reified T : ViewModel> factory(crossinline creator: () -> T): ViewModelProvider.Factory =
         object : ViewModelProvider.Factory {
