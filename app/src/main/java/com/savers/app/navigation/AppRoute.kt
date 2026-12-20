@@ -1,6 +1,7 @@
 package com.savers.app.navigation
 
 object AppRoute {
+    const val SESSION_RESTORE = "auth/restore"
     const val LOGIN = "auth/login"
     const val REGISTER = "auth/register"
     const val DASHBOARD = "home/dashboard"

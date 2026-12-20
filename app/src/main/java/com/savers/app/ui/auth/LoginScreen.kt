@@ -23,6 +23,7 @@ fun LoginScreen(
     onTogglePasswordVisibility: () -> Unit,
     onSubmit: () -> Unit,
     onNavigateToRegister: () -> Unit,
+    sessionNotice: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -71,7 +72,7 @@ fun LoginScreen(
             ),
         )
 
-        uiState.errorMessage?.let { message ->
+        (uiState.errorMessage ?: sessionNotice)?.let { message ->
             AuthErrorBanner(message = message)
         }
 

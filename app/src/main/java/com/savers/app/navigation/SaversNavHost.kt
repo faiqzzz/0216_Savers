@@ -17,6 +17,7 @@ import com.savers.app.di.AppContainer
 import com.savers.app.ui.auth.DashboardScreen
 import com.savers.app.ui.auth.LoginScreen
 import com.savers.app.ui.auth.RegisterScreen
+import com.savers.app.ui.auth.SessionRestoreScreen
 import com.savers.app.ui.budgets.BudgetsScreen
 import com.savers.app.ui.categories.CategoriesScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
@@ -34,6 +35,7 @@ import com.savers.app.viewmodel.ProfileViewModel
 import com.savers.app.viewmodel.RecurringPlansViewModel
 import com.savers.app.viewmodel.RegisterViewModel
 import com.savers.app.viewmodel.ReportsViewModel
+import com.savers.app.viewmodel.SessionRestoreViewModel
 import com.savers.app.viewmodel.TargetsViewModel
 import com.savers.app.viewmodel.TransactionsViewModel
 
@@ -42,25 +44,80 @@ fun SaversNavHost(appContainer: AppContainer) {
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = currentBackStackEntry?.destination?.route
-    var authenticatedUser by remember { mutableStateOf<AuthUser?>(null) }
+    val authenticatedUser by appContainer.sessionManager.currentUser.collectAsStateWithLifecycle()
+    val sessionNotice by appContainer.sessionManager.sessionNotice.collectAsStateWithLifecycle()
     var hasVisitedDashboard by remember { mutableStateOf(false) }
 
-    NavHost(navController = navController, startDestination = AppRoute.LOGIN) {
+    LaunchedEffect(authenticatedUser, currentRoute) {
+        val publicRoutes = setOf(AppRoute.SESSION_RESTORE, AppRoute.LOGIN, AppRoute.REGISTER, AppRoute.INITIAL)
+        if (authenticatedUser == null && currentRoute != null && currentRoute !in publicRoutes) {
+            hasVisitedDashboard = false
+            navController.navigate(AppRoute.LOGIN) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
+    NavHost(navController = navController, startDestination = AppRoute.SESSION_RESTORE) {
+        composable(route = AppRoute.SESSION_RESTORE) {
+            val vm: SessionRestoreViewModel = viewModel(factory = appContainer.sessionRestoreViewModelFactory)
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(state.restoredUser) {
+                if (state.restoredUser != null) {
+                    hasVisitedDashboard = false
+                    navController.navigate(AppRoute.DASHBOARD) {
+                        popUpTo(AppRoute.SESSION_RESTORE) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
+            LaunchedEffect(state.shouldGoToLogin) {
+                if (state.shouldGoToLogin) {
+                    navController.navigate(AppRoute.LOGIN) {
+                        popUpTo(AppRoute.SESSION_RESTORE) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
+            SessionRestoreScreen(
+                state = state,
+                onRetry = vm::restore,
+                onGoToLogin = vm::onContinueToLogin,
+            )
+        }
+
         composable(route = AppRoute.LOGIN) {
             val vm: LoginViewModel = viewModel(factory = appContainer.loginViewModelFactory)
             val state by vm.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(state.authenticatedUser) {
                 state.authenticatedUser?.let { user ->
-                    authenticatedUser = user
+                    hasVisitedDashboard = false
+                    appContainer.sessionManager.setAuthenticatedUser(user)
                     navController.navigate(AppRoute.DASHBOARD) {
                         popUpTo(AppRoute.LOGIN) { inclusive = true }
                         launchSingleTop = true
                     }
                 }
             }
-            LoginScreen(state, vm::onEmailChange, vm::onPasswordChange, vm::onTogglePasswordVisibility, vm::onSubmit, {
-                navController.navigate(AppRoute.REGISTER) { launchSingleTop = true }
-            })
+            LoginScreen(
+                uiState = state,
+                onEmailChange = {
+                    appContainer.sessionManager.consumeNotice()
+                    vm.onEmailChange(it)
+                },
+                onPasswordChange = {
+                    appContainer.sessionManager.consumeNotice()
+                    vm.onPasswordChange(it)
+                },
+                onTogglePasswordVisibility = vm::onTogglePasswordVisibility,
+                onSubmit = vm::onSubmit,
+                onNavigateToRegister = {
+                    appContainer.sessionManager.consumeNotice()
+                    navController.navigate(AppRoute.REGISTER) { launchSingleTop = true }
+                },
+                sessionNotice = sessionNotice,
+            )
         }
 
         composable(route = AppRoute.REGISTER) {
@@ -68,7 +125,8 @@ fun SaversNavHost(appContainer: AppContainer) {
             val state by vm.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(state.authenticatedUser) {
                 state.authenticatedUser?.let { user ->
-                    authenticatedUser = user
+                    hasVisitedDashboard = false
+                    appContainer.sessionManager.setAuthenticatedUser(user)
                     navController.navigate(AppRoute.DASHBOARD) {
                         popUpTo(AppRoute.LOGIN) { inclusive = true }
                         launchSingleTop = true
@@ -110,11 +168,8 @@ fun SaversNavHost(appContainer: AppContainer) {
                 LaunchedEffect(state.requiresLogin) {
                     if (state.requiresLogin) {
                         appContainer.secureTokenStorage.clearTokens()
-                        authenticatedUser = null
-                        navController.navigate(AppRoute.LOGIN) {
-                            popUpTo(AppRoute.DASHBOARD) { inclusive = true }
-                            launchSingleTop = true
-                        }
+                        appContainer.reminderScheduler.cancelAll()
+                        appContainer.sessionManager.clearSession("Sesi berakhir. Silakan masuk kembali.")
                     }
                 }
                 DashboardScreen(
@@ -235,11 +290,12 @@ fun SaversNavHost(appContainer: AppContainer) {
                 val vm: ProfileViewModel = viewModel(factory = appContainer.profileViewModelFactory(user))
                 val state by vm.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(state.updatedUser) {
-                    state.updatedUser?.let { updated -> authenticatedUser = updated }
+                    state.updatedUser?.let { updated -> appContainer.sessionManager.setAuthenticatedUser(updated) }
                 }
                 LaunchedEffect(state.loggedOut) {
                     if (state.loggedOut) {
-                        authenticatedUser = null
+                        hasVisitedDashboard = false
+                        appContainer.sessionManager.clearSession(null)
                         navController.navigate(AppRoute.LOGIN) {
                             popUpTo(0) { inclusive = true }
                             launchSingleTop = true

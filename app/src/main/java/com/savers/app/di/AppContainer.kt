@@ -18,10 +18,13 @@ import com.savers.app.data.remote.AuthApi
 import com.savers.app.data.remote.BudgetApi
 import com.savers.app.data.remote.CategoryApi
 import com.savers.app.data.remote.DashboardApi
+import com.savers.app.data.remote.OkHttpRefreshAuthExecutor
 import com.savers.app.data.remote.ProfileApi
 import com.savers.app.data.remote.RecurringPlanApi
 import com.savers.app.data.remote.ReportApi
 import com.savers.app.data.remote.TargetApi
+import com.savers.app.data.remote.TokenRefreshAuthenticator
+import com.savers.app.data.remote.TokenRefreshCoordinator
 import com.savers.app.data.remote.TransactionApi
 import com.savers.app.data.repository.AuthRepository
 import com.savers.app.data.repository.AuthUser
@@ -31,6 +34,7 @@ import com.savers.app.data.repository.DashboardRepository
 import com.savers.app.data.repository.ProfileRepository
 import com.savers.app.data.repository.RecurringPlanRepository
 import com.savers.app.data.repository.ReportRepository
+import com.savers.app.data.repository.SessionManager
 import com.savers.app.data.repository.TargetRepository
 import com.savers.app.data.repository.TransactionRepository
 import com.savers.app.viewmodel.AppFoundationViewModel
@@ -42,6 +46,7 @@ import com.savers.app.viewmodel.ProfileViewModel
 import com.savers.app.viewmodel.RecurringPlansViewModel
 import com.savers.app.viewmodel.RegisterViewModel
 import com.savers.app.viewmodel.ReportsViewModel
+import com.savers.app.viewmodel.SessionRestoreViewModel
 import com.savers.app.viewmodel.TargetsViewModel
 import com.savers.app.viewmodel.TransactionsViewModel
 import kotlinx.serialization.json.Json
@@ -54,6 +59,8 @@ interface AppContainer {
     val retrofit: Retrofit
     val preferencesDataStore: DataStore<Preferences>
     val secureTokenStorage: SecureTokenStorage
+    val sessionManager: SessionManager
+    val tokenRefreshCoordinator: TokenRefreshCoordinator
     val reminderScheduler: ReminderScheduler
     val authRepository: AuthRepository
     val dashboardRepository: DashboardRepository
@@ -65,6 +72,7 @@ interface AppContainer {
     val budgetRepository: BudgetRepository
     val reportRepository: ReportRepository
     val appFoundationViewModelFactory: ViewModelProvider.Factory
+    val sessionRestoreViewModelFactory: ViewModelProvider.Factory
     val loginViewModelFactory: ViewModelProvider.Factory
     val registerViewModelFactory: ViewModelProvider.Factory
     fun dashboardViewModelFactory(user: AuthUser): ViewModelProvider.Factory
@@ -79,12 +87,34 @@ interface AppContainer {
 
 class DefaultAppContainer(private val appContext: Context) : AppContainer {
     override val json: Json by lazy { ApiClientFactory.createJson() }
-    override val okHttpClient: OkHttpClient by lazy { ApiClientFactory.createOkHttpClient(secureTokenStorage) }
+    override val sessionManager: SessionManager by lazy { SessionManager() }
+    private val refreshOkHttpClient: OkHttpClient by lazy { ApiClientFactory.createPlainOkHttpClient() }
+    override val tokenRefreshCoordinator: TokenRefreshCoordinator by lazy {
+        TokenRefreshCoordinator(
+            tokenStorage = secureTokenStorage,
+            refreshExecutor = OkHttpRefreshAuthExecutor(BuildConfig.API_BASE_URL, refreshOkHttpClient, json),
+            sessionManager = sessionManager,
+            reminderScheduler = reminderScheduler,
+        )
+    }
+    override val okHttpClient: OkHttpClient by lazy {
+        ApiClientFactory.createOkHttpClient(
+            tokenStorage = secureTokenStorage,
+            authenticator = TokenRefreshAuthenticator(tokenRefreshCoordinator),
+        )
+    }
     override val retrofit: Retrofit by lazy { ApiClientFactory.createRetrofit(BuildConfig.API_BASE_URL, okHttpClient, json) }
     override val preferencesDataStore: DataStore<Preferences> get() = appContext.saversDataStore
     override val secureTokenStorage: SecureTokenStorage by lazy { DataStoreSecureTokenStorage(preferencesDataStore, AndroidKeystoreCrypto()) }
     override val reminderScheduler: ReminderScheduler by lazy { WorkManagerRecurringReminderScheduler(appContext) }
-    override val authRepository: AuthRepository by lazy { AuthRepository(retrofit.create(AuthApi::class.java), secureTokenStorage, json) }
+    override val authRepository: AuthRepository by lazy {
+        AuthRepository(
+            api = retrofit.create(AuthApi::class.java),
+            tokenStorage = secureTokenStorage,
+            json = json,
+            profileApi = retrofit.create(ProfileApi::class.java),
+        )
+    }
     override val dashboardRepository: DashboardRepository by lazy { DashboardRepository(retrofit.create(DashboardApi::class.java), json) }
     override val profileRepository: ProfileRepository by lazy { ProfileRepository(retrofit.create(ProfileApi::class.java), secureTokenStorage, reminderScheduler, json) }
     override val categoryRepository: CategoryRepository by lazy { CategoryRepository(retrofit.create(CategoryApi::class.java), json) }
@@ -95,6 +125,7 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
     override val reportRepository: ReportRepository by lazy { ReportRepository(retrofit.create(ReportApi::class.java), LocalReportStorage(appContext), json) }
 
     override val appFoundationViewModelFactory: ViewModelProvider.Factory by lazy { factory { AppFoundationViewModel(BuildConfig.API_BASE_URL) } }
+    override val sessionRestoreViewModelFactory: ViewModelProvider.Factory by lazy { factory { SessionRestoreViewModel(authRepository, sessionManager) } }
     override val loginViewModelFactory: ViewModelProvider.Factory by lazy { factory { LoginViewModel(authRepository) } }
     override val registerViewModelFactory: ViewModelProvider.Factory by lazy { factory { RegisterViewModel(authRepository) } }
     override fun dashboardViewModelFactory(user: AuthUser): ViewModelProvider.Factory = factory { DashboardViewModel(user, dashboardRepository) }

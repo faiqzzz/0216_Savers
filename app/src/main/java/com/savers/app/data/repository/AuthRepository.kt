@@ -6,6 +6,7 @@ import com.savers.app.data.remote.AuthApi
 import com.savers.app.data.remote.ApiEnvelope
 import com.savers.app.data.remote.AuthSessionDto
 import com.savers.app.data.remote.LoginRequest
+import com.savers.app.data.remote.ProfileApi
 import com.savers.app.data.remote.RegisterRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
@@ -32,11 +33,57 @@ sealed interface AuthResult {
     data class Failure(val error: AuthFailure) : AuthResult
 }
 
+sealed interface SessionRestoreResult {
+    data class Restored(val user: AuthUser) : SessionRestoreResult
+    data class NoSession(val notice: String? = null) : SessionRestoreResult
+    data class NetworkError(val message: String) : SessionRestoreResult
+}
+
 class AuthRepository(
     private val api: AuthApi,
     private val tokenStorage: SecureTokenStorage,
     private val json: Json,
+    private val profileApi: ProfileApi? = null,
 ) {
+    suspend fun restoreSession(): SessionRestoreResult {
+        val accessToken = runCatching { tokenStorage.readAccessToken() }.getOrNull()
+        val refreshToken = runCatching { tokenStorage.readRefreshToken() }.getOrNull()
+        if (accessToken.isNullOrBlank() && refreshToken.isNullOrBlank()) {
+            return SessionRestoreResult.NoSession(notice = null)
+        }
+        val apiClient = profileApi ?: return SessionRestoreResult.NoSession(notice = null)
+        return try {
+            val response = apiClient.getProfile()
+            if (response.isSuccessful) {
+                val dto = response.body()?.data
+                if (dto != null) {
+                    SessionRestoreResult.Restored(
+                        AuthUser(
+                            id = dto.id,
+                            name = dto.name,
+                            email = dto.email,
+                            role = dto.role,
+                        ),
+                    )
+                } else {
+                    SessionRestoreResult.NetworkError("Respons profil tidak lengkap saat memulihkan sesi.")
+                }
+            } else if (response.code() == 401) {
+                tokenStorage.clearTokens()
+                SessionRestoreResult.NoSession(
+                    notice = "Sesi Anda telah berakhir. Silakan masuk kembali.",
+                )
+            } else {
+                SessionRestoreResult.NetworkError("Gagal memverifikasi sesi (HTTP ${response.code()}). Coba lagi.")
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IOException) {
+            SessionRestoreResult.NetworkError("Tidak dapat terhubung ke server untuk memulihkan sesi. Periksa koneksi Anda.")
+        } catch (_: Exception) {
+            SessionRestoreResult.NetworkError("Terjadi kesalahan saat memulihkan sesi. Coba lagi.")
+        }
+    }
     suspend fun register(
         name: String,
         email: String,
