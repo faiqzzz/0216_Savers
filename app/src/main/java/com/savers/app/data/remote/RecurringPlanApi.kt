@@ -48,11 +48,12 @@ data class DeleteRecurringPlanResponse(
 @Serializable
 data class ConfirmRecurringDepositRequest(
     @SerialName("id") val id: String,
-    @SerialName("type") val type: String = "DEPOSIT",
+    @SerialName("type") val type: String,
     @SerialName("target_id") val targetId: String,
     @SerialName("category_id") val categoryId: String,
     @SerialName("recurring_plan_id") val recurringPlanId: String,
     @SerialName("amount") val amount: String,
+    @SerialName("transaction_date") val transactionDate: String,
     @SerialName("note") val note: String,
 )
 

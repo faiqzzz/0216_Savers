@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -335,10 +336,12 @@ class RecurringPlansViewModel(
             _uiState.update { it.copy(isConfirmingDeposit = true, depositErrorMessage = null) }
             val req = ConfirmRecurringDepositRequest(
                 id = state.pendingDepositId,
+                type = "DEPOSIT",
                 targetId = plan.targetId,
                 categoryId = plan.targetCategoryId,
                 recurringPlanId = plan.id,
                 amount = plan.amount,
+                transactionDate = Instant.now().toString(),
                 note = "Setoran berkala: ${plan.title}",
             )
             when (val res = repository.confirmDeposit(req)) {
