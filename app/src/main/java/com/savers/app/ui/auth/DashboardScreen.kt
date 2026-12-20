@@ -23,7 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.savers.app.data.repository.DashboardBudgetSummary
 import com.savers.app.data.repository.PriorityTarget
+import com.savers.app.ui.budgets.formatIndonesianPeriod
 import com.savers.app.viewmodel.DashboardUiState
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -38,6 +40,7 @@ fun DashboardScreen(
     onOpenCategories: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenRecurringPlans: () -> Unit,
+    onOpenBudgets: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
@@ -102,8 +105,13 @@ fun DashboardScreen(
                     OutlinedButton(onClick = onOpenCategories, modifier = Modifier.weight(1f)) { Text("Kategori") }
                     OutlinedButton(onClick = onOpenProfile, modifier = Modifier.weight(1f)) { Text("Profil") }
                 }
-                OutlinedButton(onClick = onOpenRecurringPlans, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (state.user.role == "PRO") "Rencana Setoran Berkala" else "Rencana Berkala (PRO)")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = onOpenRecurringPlans, modifier = Modifier.weight(1f)) {
+                        Text(if (state.user.role == "PRO") "Rencana Berkala" else "Rencana (PRO)")
+                    }
+                    OutlinedButton(onClick = onOpenBudgets, modifier = Modifier.weight(1f)) {
+                        Text(if (state.user.role == "PRO") "Anggaran" else "Anggaran (PRO)")
+                    }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -125,7 +133,19 @@ fun DashboardScreen(
                 }
 
                 if (state.user.role == "PRO") {
-                    Text("Ringkasan anggaran dan pengingat berkala PRO akan ditambahkan pada tahap berikutnya.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Ringkasan anggaran bulan ini", style = MaterialTheme.typography.titleLarge)
+                    val budgetSummary = summary.budgetSummary
+                    if (budgetSummary == null || budgetSummary.budgetCount == 0) {
+                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Belum ada anggaran bulan ini", style = MaterialTheme.typography.titleMedium)
+                                Text("Atur batas pengeluaran kategori agar pemakaian bulan ini terpantau di sini.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedButton(onClick = onOpenBudgets) { Text("Kelola Anggaran") }
+                            }
+                        }
+                    } else {
+                        ProBudgetSummaryCard(budgetSummary = budgetSummary, onOpenBudgets = onOpenBudgets)
+                    }
                 } else {
                     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -160,6 +180,60 @@ private fun PriorityTargetCard(target: PriorityTarget) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${target.progressPercentage.toInt()}%", style = MaterialTheme.typography.labelMedium)
                 Text("Tenggat ${target.deadline}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProBudgetSummaryCard(budgetSummary: DashboardBudgetSummary, onOpenBudgets: () -> Unit) {
+    val barColor = when {
+        budgetSummary.criticalCount > 0 -> MaterialTheme.colorScheme.error
+        budgetSummary.warningCount > 0 -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    formatIndonesianPeriod(budgetSummary.periodMonth, budgetSummary.periodYear),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text("${budgetSummary.budgetCount} anggaran", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+                "Terpakai ${formatRupiah(budgetSummary.totalSpent)} / ${formatRupiah(budgetSummary.totalLimit)}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            LinearProgressIndicator(
+                progress = { (budgetSummary.usagePercent / 100.0).toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+                color = barColor,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("${budgetSummary.usagePercent.toInt()}% terpakai", style = MaterialTheme.typography.labelMedium, color = barColor)
+                val alertNote = buildList {
+                    if (budgetSummary.criticalCount > 0) add("${budgetSummary.criticalCount} kritis")
+                    if (budgetSummary.warningCount > 0) add("${budgetSummary.warningCount} peringatan")
+                }.joinToString(" · ").ifEmpty { "Semua normal" }
+                Text(alertNote, style = MaterialTheme.typography.labelMedium, color = barColor)
+            }
+            budgetSummary.items.take(3).forEach { item ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.categoryName, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "${formatRupiah(item.spentAmount)} / ${formatRupiah(item.limitAmount)} (${item.usagePercent.toInt()}%)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = when (item.alertStatus) {
+                            "CRITICAL" -> MaterialTheme.colorScheme.error
+                            "WARNING" -> MaterialTheme.colorScheme.tertiary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+            }
+            OutlinedButton(onClick = onOpenBudgets, modifier = Modifier.fillMaxWidth()) {
+                Text("Lihat semua anggaran")
             }
         }
     }

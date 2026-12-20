@@ -20,6 +20,32 @@ data class DashboardSummary(
     val monthlyExpenseTotal: String,
     val monthlyNetCashFlow: String,
     val priorityTarget: PriorityTarget?,
+    val budgetSummary: DashboardBudgetSummary? = null,
+)
+
+data class DashboardBudgetSummary(
+    val periodMonth: Int,
+    val periodYear: Int,
+    val budgetCount: Int,
+    val totalLimit: String,
+    val totalSpent: String,
+    val totalRemaining: String,
+    val usagePercent: Double,
+    val warningCount: Int,
+    val criticalCount: Int,
+    val items: List<DashboardBudgetItem>,
+)
+
+data class DashboardBudgetItem(
+    val id: String,
+    val categoryId: String,
+    val categoryName: String,
+    val categoryColorHex: String?,
+    val limitAmount: String,
+    val spentAmount: String,
+    val remainingAmount: String,
+    val usagePercent: Double,
+    val alertStatus: String,
 )
 
 data class PriorityTarget(
@@ -98,6 +124,32 @@ class DashboardRepository(
                 progressPercentage = it.progressPercentage.toFloat().coerceIn(0f, 100f),
                 deadline = it.deadline,
                 status = it.status,
+            )
+        },
+        budgetSummary = budgetSummary?.let { bs ->
+            DashboardBudgetSummary(
+                periodMonth = bs.periodMonth,
+                periodYear = bs.periodYear,
+                budgetCount = bs.budgetCount,
+                totalLimit = bs.totalLimit,
+                totalSpent = bs.totalSpent,
+                totalRemaining = bs.totalRemaining,
+                usagePercent = bs.usagePercent,
+                warningCount = bs.warningCount,
+                criticalCount = bs.criticalCount,
+                items = bs.items.map { item ->
+                    DashboardBudgetItem(
+                        id = item.id,
+                        categoryId = item.categoryId,
+                        categoryName = item.categoryName,
+                        categoryColorHex = item.categoryColorHex,
+                        limitAmount = item.limitAmount,
+                        spentAmount = item.spentAmount,
+                        remainingAmount = item.remainingAmount,
+                        usagePercent = item.usagePercent,
+                        alertStatus = item.alertStatus,
+                    )
+                },
             )
         },
     )

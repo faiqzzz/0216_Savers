@@ -9,5 +9,6 @@ object AppRoute {
     const val CATEGORIES = "categories/list"
     const val PROFILE = "profile/main"
     const val RECURRING_PLANS = "recurring/list"
+    const val BUDGETS = "budgets/list"
     const val INITIAL = "initial_foundation"
 }

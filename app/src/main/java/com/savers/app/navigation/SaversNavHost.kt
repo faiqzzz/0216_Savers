@@ -10,12 +10,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.savers.app.data.repository.AuthUser
 import com.savers.app.di.AppContainer
 import com.savers.app.ui.auth.DashboardScreen
 import com.savers.app.ui.auth.LoginScreen
 import com.savers.app.ui.auth.RegisterScreen
+import com.savers.app.ui.budgets.BudgetsScreen
 import com.savers.app.ui.categories.CategoriesScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
 import com.savers.app.ui.profile.ProfileScreen
@@ -23,6 +25,7 @@ import com.savers.app.ui.recurring.RecurringPlansScreen
 import com.savers.app.ui.targets.TargetsScreen
 import com.savers.app.ui.transactions.TransactionsScreen
 import com.savers.app.viewmodel.AppFoundationViewModel
+import com.savers.app.viewmodel.BudgetsViewModel
 import com.savers.app.viewmodel.CategoriesViewModel
 import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
@@ -35,7 +38,10 @@ import com.savers.app.viewmodel.TransactionsViewModel
 @Composable
 fun SaversNavHost(appContainer: AppContainer) {
     val navController = rememberNavController()
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentBackStackEntry?.destination?.route
     var authenticatedUser by remember { mutableStateOf<AuthUser?>(null) }
+    var hasVisitedDashboard by remember { mutableStateOf(false) }
 
     NavHost(navController = navController, startDestination = AppRoute.LOGIN) {
         composable(route = AppRoute.LOGIN) {
@@ -90,6 +96,15 @@ fun SaversNavHost(appContainer: AppContainer) {
                 LaunchedEffect(user) {
                     vm.syncUser(user)
                 }
+                LaunchedEffect(currentRoute) {
+                    if (currentRoute == AppRoute.DASHBOARD) {
+                        if (hasVisitedDashboard) {
+                            vm.refresh()
+                        } else {
+                            hasVisitedDashboard = true
+                        }
+                    }
+                }
                 LaunchedEffect(state.requiresLogin) {
                     if (state.requiresLogin) {
                         appContainer.secureTokenStorage.clearTokens()
@@ -117,6 +132,9 @@ fun SaversNavHost(appContainer: AppContainer) {
                     },
                     onOpenRecurringPlans = {
                         navController.navigate(AppRoute.RECURRING_PLANS) { launchSingleTop = true }
+                    },
+                    onOpenBudgets = {
+                        navController.navigate(AppRoute.BUDGETS) { launchSingleTop = true }
                     },
                 )
             }
@@ -245,6 +263,15 @@ fun SaversNavHost(appContainer: AppContainer) {
                 LaunchedEffect(user) {
                     vm.syncUser(user)
                 }
+                LaunchedEffect(currentRoute) {
+                    if (currentRoute == AppRoute.DASHBOARD) {
+                        if (hasVisitedDashboard) {
+                            vm.refresh()
+                        } else {
+                            hasVisitedDashboard = true
+                        }
+                    }
+                }
                 RecurringPlansScreen(
                     state = state,
                     onBack = { navController.popBackStack() },
@@ -268,6 +295,41 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onRequestConfirmDeposit = vm::onRequestConfirmDeposit,
                     onDismissConfirmDeposit = vm::onDismissConfirmDeposit,
                     onConfirmDeposit = vm::onConfirmDeposit,
+                    onRequestDelete = vm::onRequestDelete,
+                    onDismissDelete = vm::onDismissDelete,
+                    onConfirmDelete = vm::onConfirmDelete,
+                )
+            }
+        }
+
+        composable(route = AppRoute.BUDGETS) {
+            val user = authenticatedUser
+            if (user != null) {
+                val vm: BudgetsViewModel = viewModel(factory = appContainer.budgetsViewModelFactory(user))
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(user) {
+                    vm.syncUser(user)
+                }
+                BudgetsScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onOpenProfile = {
+                        navController.navigate(AppRoute.PROFILE) { launchSingleTop = true }
+                    },
+                    onQueryChange = vm::onQueryChange,
+                    onTogglePeriodFilter = vm::onTogglePeriodFilter,
+                    onShiftFilterMonth = vm::onShiftFilterMonth,
+                    onRefresh = vm::refresh,
+                    onOpenCreate = vm::onOpenCreate,
+                    onOpenEdit = vm::onOpenEdit,
+                    onCloseForm = vm::onCloseForm,
+                    onCategoryChange = vm::onCategoryChange,
+                    onFormMonthChange = vm::onFormMonthChange,
+                    onFormYearChange = vm::onFormYearChange,
+                    onLimitAmountChange = vm::onLimitAmountChange,
+                    onWarningPercentChange = vm::onWarningPercentChange,
+                    onCriticalPercentChange = vm::onCriticalPercentChange,
+                    onSaveBudget = vm::onSaveBudget,
                     onRequestDelete = vm::onRequestDelete,
                     onDismissDelete = vm::onDismissDelete,
                     onConfirmDelete = vm::onConfirmDelete,
