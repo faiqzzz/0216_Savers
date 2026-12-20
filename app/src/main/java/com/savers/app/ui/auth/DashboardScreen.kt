@@ -37,6 +37,7 @@ fun DashboardScreen(
     onOpenTransactions: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenRecurringPlans: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
@@ -100,6 +101,9 @@ fun DashboardScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = onOpenCategories, modifier = Modifier.weight(1f)) { Text("Kategori") }
                     OutlinedButton(onClick = onOpenProfile, modifier = Modifier.weight(1f)) { Text("Profil") }
+                }
+                OutlinedButton(onClick = onOpenRecurringPlans, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.user.role == "PRO") "Rencana Setoran Berkala" else "Rencana Berkala (PRO)")
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

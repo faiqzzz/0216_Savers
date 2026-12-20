@@ -37,11 +37,11 @@ app/src/main/java/com/savers/app/
 ├── MainActivity.kt                    # Satu-satunya Activity (Jetpack Compose)
 ├── di/AppContainer.kt                 # Kontainer manual DI
 ├── data/
-│   ├── remote/                        # AuthApi, DashboardApi, ProfileApi, CategoryApi, TargetApi, TransactionApi/DTO & ApiEnvelope
-│   ├── repository/                    # AuthRepository, DashboardRepository, ProfileRepository, CategoryRepository, TargetRepository, TransactionRepository
-│   └── local/                         # AppDataStore, AndroidKeystoreCrypto (AES-GCM), SecureTokenStorage
-├── viewmodel/                         # ViewModel auth, Dashboard, Profil, Kategori, Target Tabungan, dan Transaksi (StateFlow)
-├── navigation/                        # AppRoute & SaversNavHost (auth -> Dashboard -> Profile / Categories / Targets / Transactions)
+│   ├── remote/                        # AuthApi, DashboardApi, ProfileApi, CategoryApi, TargetApi, TransactionApi, RecurringPlanApi & ApiEnvelope
+│   ├── repository/                    # Auth, Dashboard, Profile, Category, Target, Transaction, RecurringPlan repositories
+│   └── local/                         # AppDataStore, AndroidKeystoreCrypto (AES-GCM), SecureTokenStorage, WorkManagerRecurringReminderScheduler
+├── viewmodel/                         # ViewModel auth, Dashboard, Profil, Kategori, Target, Transaksi, dan Rencana Berkala (StateFlow)
+├── navigation/                        # AppRoute & SaversNavHost
 └── ui/
     ├── theme/                         # Theme Material 3 (Color, Type, Theme)
     ├── auth/                          # Login/Register dan Dashboard Compose
@@ -49,6 +49,7 @@ app/src/main/java/com/savers/app/
     ├── categories/                    # CategoriesScreen & CategoryColorPicker (CRUDS kategori pribadi)
     ├── targets/                       # TargetsScreen & TargetFormFormatting (CRUDS penuh Target Tabungan)
     ├── transactions/                  # TransactionsScreen (CRUDS Transaksi & Setoran Target)
+    ├── recurring/                     # RecurringPlansScreen (CRUDS Rencana Setoran Berkala PRO + konfirmasi setoran)
     └── initial/InitialFoundationScreen.kt
 ```
 
@@ -74,10 +75,11 @@ Konfigurasi `API_BASE_URL` default lokal berada di `gradle.properties` (`http://
 - [x] Fondasi CRUDS Transaksi & Setoran Target (`GET`/`POST`/`PUT`/`DELETE /api/transactions` untuk `DEPOSIT`, `INCOME`, `EXPENSE`, idempotensi UUID, rekonsiliasi saldo & status target atomik `COMPLETED`/`PAUSED`, serta layar Transaksi Android dengan pencarian/filter, validasi sisa target, edit, dan hapus) terhubung di backend dan Android.
 - [x] CRUDS penuh Kategori (`GET`/`POST`/`PUT`/`DELETE /api/categories` untuk kategori bawaan baca-saja dan kategori pribadi, penolakan `403` untuk bawaan/akun lain & `409` saat direferensikan, serta layar Kelola Kategori Android dengan visual color picker & live search) terhubung di backend dan Android.
 - [x] Halaman Profil (`GET`/`PATCH /api/profile` dengan email read-only, tampilan akun & paket, logout yang mencabut sesi server + menghapus token lokal terenkripsi, serta simulasi paket khusus build debug/demo) terhubung di backend dan Android.
-- [ ] Rencana Berkala (`PRO`), Anggaran Bulanan (`PRO`), antrean pencabutan logout offline via WorkManager, refresh/pemulihan sesi otomatis Android, cache offline dashboard, rincian Dashboard PRO, serta ekspor laporan lokal diimplementasikan.
+- [x] Rencana Setoran Berkala (`PRO`) (`GET`/`POST`/`PUT`/`DELETE /api/recurring-plans` dengan verifikasi role `PRO` langsung di PostgreSQL, alur konfirmasi manual `Catat Setoran` non-otomatis, layar terkunci untuk `STANDARD`, dan penjadwalan pengingat lokal WorkManager yang dibatalkan saat logout/downgrade) terhubung di backend dan Android.
+- [ ] Anggaran Bulanan (`PRO`), antrean pencabutan logout offline via WorkManager, refresh/pemulihan sesi otomatis Android, cache offline dashboard, rincian Dashboard PRO, serta ekspor laporan lokal diimplementasikan.
 - [ ] Fitur, keamanan, integrasi API, serta penanganan kondisi gagal diverifikasi menyeluruh.
 
-Login/Register, Dashboard inti, halaman Profil & Logout, CRUDS penuh Kategori, CRUDS penuh Target Tabungan, serta fondasi CRUDS Transaksi & Setoran Target (`DEPOSIT`, `INCOME`, `EXPENSE`) telah diimplementasikan (seluruh endpoint lulus 23/23 tes backend dan smoke test PostgreSQL lokal; build debug Android lulus; layar Profil menunggu uji manual di emulator). Rencana Berkala (`PRO`), Anggaran Bulanan (`PRO`), antrean logout offline WorkManager, refresh/pemulihan sesi otomatis, cache offline dashboard, rincian PRO, dan ekspor laporan lokal belum diimplementasikan.
+Login/Register, Dashboard inti, halaman Profil & Logout, CRUDS penuh Kategori, CRUDS penuh Target Tabungan, fondasi CRUDS Transaksi & Setoran Target, serta Rencana Setoran Berkala (`PRO`) + pengingat lokal WorkManager telah diimplementasikan (seluruh 24/24 tes backend & smoke test PostgreSQL lulus; unit test & build debug Android lulus). Anggaran Bulanan (`PRO`), antrean logout offline WorkManager, refresh/pemulihan sesi otomatis, cache offline dashboard, rincian PRO, dan ekspor laporan lokal belum diimplementasikan.
 
 ## Progres
 
@@ -90,6 +92,7 @@ Login/Register, Dashboard inti, halaman Profil & Logout, CRUDS penuh Kategori, C
 | 2026-12-13 | Week 4 | Penyelarasan kontrak API v0.4, penyusunan arsitektur & roadmap Android (`docs/ANDROID_ARCHITECTURE_ROADMAP_v0.1.md`), inisialisasi kerangka proyek Android Gradle Kotlin DSL Tahap 0, serta fondasi UI dan validasi form Login/Register. |
 | 2026-12-18 | Week 5 | Penyelarasan validasi password & kontrak API hingga `docs/API_CONTRACT_v0.6.md`, integrasi Login/Register ke backend dengan penyimpanan token terenkripsi, serta implementasi layar Dashboard inti (`GET /api/dashboard`) dengan build debug terakhir sukses. |
 | 2026-12-19 | Week 5 | Implementasi halaman Profil & Logout (`GET`/`PATCH /api/profile`, `POST /api/auth/logout`, simulasi paket dev/demo), CRUDS penuh Kategori (visual color picker & live search), CRUDS penuh Target Tabungan (`GET`/`POST`/`PUT`/`DELETE /api/targets` + DatePicker & format Rupiah), serta fondasi CRUDS Transaksi & Setoran Target (`GET`/`POST`/`PUT`/`DELETE /api/transactions`, idempotensi & rekonsiliasi saldo atomik). |
+| 2026-12-20 | Week 5 | Implementasi fitur `PRO` Rencana Setoran Berkala (`GET`/`POST`/`PUT`/`DELETE /api/recurring-plans`, verifikasi role `PRO` dari PostgreSQL, alur konfirmasi manual `Catat Setoran` + `anchor_day`, layar terkunci `STANDARD`, serta penjadwalan pengingat lokal non-otomatis berbasis WorkManager). |
 
 Pedoman proyek meminta pembaruan progres sekurang-kurangnya sekali setiap minggu dan minimal 30 commit nyata. Commit akan dibuat bertahap untuk mencatat perubahan yang benar-benar dikerjakan.
 

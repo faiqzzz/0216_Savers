@@ -1,5 +1,6 @@
 package com.savers.app.data.repository
 
+import com.savers.app.data.local.ReminderScheduler
 import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.remote.ApiEnvelope
 import com.savers.app.data.remote.ApiErrorPayload
@@ -32,6 +33,7 @@ sealed interface ProfileResult<out T> {
 class ProfileRepository(
     private val api: ProfileApi,
     private val tokenStorage: SecureTokenStorage,
+    private val reminderScheduler: ReminderScheduler,
     private val json: Json,
 ) {
     suspend fun loadProfile(): ProfileResult<UserProfile> =
@@ -52,6 +54,7 @@ class ProfileRepository(
             }
         } finally {
             tokenStorage.clearTokens()
+            reminderScheduler.cancelAll()
         }
     }
 
@@ -63,6 +66,9 @@ class ProfileRepository(
             val session = response.body()?.data
                 ?: return ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Respons server tidak lengkap."))
             tokenStorage.saveTokens(session.accessToken, session.refreshToken)
+            if (session.user.role != "PRO") {
+                reminderScheduler.cancelAll()
+            }
             ProfileResult.Success(
                 AuthUser(
                     id = session.user.id,

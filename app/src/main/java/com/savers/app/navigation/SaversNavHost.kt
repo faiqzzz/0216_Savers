@@ -19,6 +19,7 @@ import com.savers.app.ui.auth.RegisterScreen
 import com.savers.app.ui.categories.CategoriesScreen
 import com.savers.app.ui.initial.InitialFoundationScreen
 import com.savers.app.ui.profile.ProfileScreen
+import com.savers.app.ui.recurring.RecurringPlansScreen
 import com.savers.app.ui.targets.TargetsScreen
 import com.savers.app.ui.transactions.TransactionsScreen
 import com.savers.app.viewmodel.AppFoundationViewModel
@@ -26,6 +27,7 @@ import com.savers.app.viewmodel.CategoriesViewModel
 import com.savers.app.viewmodel.DashboardViewModel
 import com.savers.app.viewmodel.LoginViewModel
 import com.savers.app.viewmodel.ProfileViewModel
+import com.savers.app.viewmodel.RecurringPlansViewModel
 import com.savers.app.viewmodel.RegisterViewModel
 import com.savers.app.viewmodel.TargetsViewModel
 import com.savers.app.viewmodel.TransactionsViewModel
@@ -112,6 +114,9 @@ fun SaversNavHost(appContainer: AppContainer) {
                     },
                     onOpenProfile = {
                         navController.navigate(AppRoute.PROFILE) { launchSingleTop = true }
+                    },
+                    onOpenRecurringPlans = {
+                        navController.navigate(AppRoute.RECURRING_PLANS) { launchSingleTop = true }
                     },
                 )
             }
@@ -228,6 +233,44 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onRequestLogout = vm::onRequestLogout,
                     onDismissLogout = vm::onDismissLogout,
                     onConfirmLogout = vm::onConfirmLogout,
+                )
+            }
+        }
+
+        composable(route = AppRoute.RECURRING_PLANS) {
+            val user = authenticatedUser
+            if (user != null) {
+                val vm: RecurringPlansViewModel = viewModel(factory = appContainer.recurringPlansViewModelFactory(user))
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(user) {
+                    vm.syncUser(user)
+                }
+                RecurringPlansScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onOpenProfile = {
+                        navController.navigate(AppRoute.PROFILE) { launchSingleTop = true }
+                    },
+                    onQueryChange = vm::onQueryChange,
+                    onFrequencyFilterChange = vm::onFrequencyFilterChange,
+                    onRefresh = vm::refresh,
+                    onOpenCreate = vm::onOpenCreate,
+                    onOpenEdit = vm::onOpenEdit,
+                    onCloseForm = vm::onCloseForm,
+                    onTargetChange = vm::onTargetChange,
+                    onTitleChange = vm::onTitleChange,
+                    onAmountChange = vm::onAmountChange,
+                    onFrequencyChange = vm::onFrequencyChange,
+                    onDateSelected = vm::onDateSelected,
+                    onRemindTimeChange = vm::onRemindTimeChange,
+                    onActiveChange = vm::onActiveChange,
+                    onSavePlan = vm::onSavePlan,
+                    onRequestConfirmDeposit = vm::onRequestConfirmDeposit,
+                    onDismissConfirmDeposit = vm::onDismissConfirmDeposit,
+                    onConfirmDeposit = vm::onConfirmDeposit,
+                    onRequestDelete = vm::onRequestDelete,
+                    onDismissDelete = vm::onDismissDelete,
+                    onConfirmDelete = vm::onConfirmDelete,
                 )
             }
         }
