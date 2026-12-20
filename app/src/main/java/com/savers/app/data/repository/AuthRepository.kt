@@ -120,7 +120,7 @@ class AuthRepository(
                 )
 
             runCatching { dashboardCacheStorage?.clear() }
-            tokenStorage.saveTokens(session.accessToken, session.refreshToken)
+            tokenStorage.saveTokens(session.accessToken, session.refreshToken, session.refreshTokenExpiresAt)
             AuthResult.Success(
                 AuthUser(
                     id = session.user.id,

@@ -1,6 +1,8 @@
 package com.savers.app.data.repository
 
 import com.savers.app.data.local.DashboardCacheStorage
+import com.savers.app.data.local.PendingRevocationScheduler
+import com.savers.app.data.local.PendingRevocationStorage
 import com.savers.app.data.local.ReminderScheduler
 import com.savers.app.data.local.SecureTokenStorage
 import com.savers.app.data.remote.ApiEnvelope
@@ -17,6 +19,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.Response
 import java.io.IOException
+import java.time.Instant
 
 data class UserProfile(
     val id: String,
@@ -37,6 +40,8 @@ class ProfileRepository(
     private val reminderScheduler: ReminderScheduler,
     private val json: Json,
     private val dashboardCacheStorage: DashboardCacheStorage? = null,
+    private val pendingRevocationStorage: PendingRevocationStorage? = null,
+    private val pendingRevocationScheduler: PendingRevocationScheduler? = null,
 ) {
     suspend fun loadProfile(): ProfileResult<UserProfile> =
         execute({ api.getProfile() }) { it.toModel() }
@@ -45,14 +50,35 @@ class ProfileRepository(
         execute({ api.updateProfile(UpdateProfileRequest(name = name, preferences = preferences)) }) { it.toModel() }
 
     /**
-     * Mencabut refresh token di server (best-effort saat online) dan selalu
-     * menghapus token terenkripsi lokal secara langsung.
+     * Mencabut refresh token di server saat online. Jika offline atau gagal sementara (5xx/429/IO),
+     * token dipindahkan ke antrean terenkripsi pending_revocations dan dijadwalkan via WorkManager.
+     * Sesi aktif, cache Dashboard, dan pengingat lokal selalu dihapus segera.
      */
     suspend fun logout() {
         val refreshToken = runCatching { tokenStorage.readRefreshToken() }.getOrNull()
+        val expiresAtIso = runCatching { tokenStorage.readRefreshTokenExpiresAt() }.getOrNull()
+        val expiresAtMillis = expiresAtIso?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
+            ?: (System.currentTimeMillis() + DEFAULT_REFRESH_TTL_MILLIS)
+
+        var shouldEnqueue = false
         try {
             if (!refreshToken.isNullOrBlank()) {
-                runCatching { api.logout(LogoutRequest(refreshToken = refreshToken)) }
+                try {
+                    val response = api.logout(LogoutRequest(refreshToken = refreshToken))
+                    if (!response.isSuccessful && response.code() != 400) {
+                        shouldEnqueue = true
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    shouldEnqueue = true
+                }
+            }
+            if (shouldEnqueue && !refreshToken.isNullOrBlank()) {
+                runCatching {
+                    pendingRevocationStorage?.enqueue(refreshToken, expiresAtMillis)
+                    pendingRevocationScheduler?.schedule()
+                }
             }
         } finally {
             tokenStorage.clearTokens()
@@ -68,7 +94,7 @@ class ProfileRepository(
         } else {
             val session = response.body()?.data
                 ?: return ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Respons server tidak lengkap."))
-            tokenStorage.saveTokens(session.accessToken, session.refreshToken)
+            tokenStorage.saveTokens(session.accessToken, session.refreshToken, session.refreshTokenExpiresAt)
             runCatching { dashboardCacheStorage?.clear() }
             if (session.user.role != "PRO") {
                 reminderScheduler.cancelAll()
@@ -132,4 +158,8 @@ class ProfileRepository(
             key to ((element as? JsonPrimitive)?.content ?: element.toString())
         },
     )
+
+    private companion object {
+        const val DEFAULT_REFRESH_TTL_MILLIS = 7L * 24L * 60L * 60L * 1000L
+    }
 }

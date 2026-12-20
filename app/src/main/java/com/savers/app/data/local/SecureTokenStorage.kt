@@ -11,9 +11,10 @@ import kotlinx.coroutines.flow.first
  * Disiapkan sebagai fondasi untuk Tahap 1 (Autentikasi & Sesi).
  */
 interface SecureTokenStorage {
-    suspend fun saveTokens(accessToken: String, refreshToken: String)
+    suspend fun saveTokens(accessToken: String, refreshToken: String, refreshTokenExpiresAt: String? = null)
     suspend fun readAccessToken(): String?
     suspend fun readRefreshToken(): String?
+    suspend fun readRefreshTokenExpiresAt(): String? = null
     suspend fun clearTokens()
 }
 
@@ -22,12 +23,18 @@ class DataStoreSecureTokenStorage(
     private val crypto: TokenCrypto,
 ) : SecureTokenStorage {
 
-    override suspend fun saveTokens(accessToken: String, refreshToken: String) {
+    override suspend fun saveTokens(accessToken: String, refreshToken: String, refreshTokenExpiresAt: String?) {
         val encryptedAccess = crypto.encrypt(accessToken)
         val encryptedRefresh = crypto.encrypt(refreshToken)
+        val encryptedExpiresAt = refreshTokenExpiresAt?.takeIf { it.isNotBlank() }?.let { crypto.encrypt(it) }
         dataStore.edit { prefs ->
             prefs[KEY_ACCESS_TOKEN] = encryptedAccess
             prefs[KEY_REFRESH_TOKEN] = encryptedRefresh
+            if (encryptedExpiresAt != null) {
+                prefs[KEY_REFRESH_EXPIRES_AT] = encryptedExpiresAt
+            } else {
+                prefs.remove(KEY_REFRESH_EXPIRES_AT)
+            }
         }
     }
 
@@ -41,15 +48,22 @@ class DataStoreSecureTokenStorage(
         return crypto.decrypt(encrypted)
     }
 
+    override suspend fun readRefreshTokenExpiresAt(): String? {
+        val encrypted = dataStore.data.first()[KEY_REFRESH_EXPIRES_AT] ?: return null
+        return crypto.decrypt(encrypted)
+    }
+
     override suspend fun clearTokens() {
         dataStore.edit { prefs ->
             prefs.remove(KEY_ACCESS_TOKEN)
             prefs.remove(KEY_REFRESH_TOKEN)
+            prefs.remove(KEY_REFRESH_EXPIRES_AT)
         }
     }
 
     private companion object {
         val KEY_ACCESS_TOKEN = stringPreferencesKey("enc_access_token")
         val KEY_REFRESH_TOKEN = stringPreferencesKey("enc_refresh_token")
+        val KEY_REFRESH_EXPIRES_AT = stringPreferencesKey("enc_refresh_expires_at")
     }
 }

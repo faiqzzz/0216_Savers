@@ -23,7 +23,7 @@ class TokenRefreshCoordinatorTest {
         @Volatile var access: String? = null,
         @Volatile var refresh: String? = null,
     ) : SecureTokenStorage {
-        override suspend fun saveTokens(accessToken: String, refreshToken: String) {
+        override suspend fun saveTokens(accessToken: String, refreshToken: String, refreshTokenExpiresAt: String?) {
             access = accessToken
             refresh = refreshToken
         }

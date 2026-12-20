@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
 class AccessTokenInterceptorTest {
 
     private val fakeStorage = object : SecureTokenStorage {
-        override suspend fun saveTokens(accessToken: String, refreshToken: String) = Unit
+        override suspend fun saveTokens(accessToken: String, refreshToken: String, refreshTokenExpiresAt: String?) = Unit
         override suspend fun readAccessToken(): String = "sample-jwt-token"
         override suspend fun readRefreshToken(): String? = null
         override suspend fun clearTokens() = Unit

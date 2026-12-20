@@ -114,7 +114,7 @@ class TokenRefreshCoordinator(
             is RefreshCallResult.Success -> {
                 val session = result.session
                 runBlocking(Dispatchers.IO) {
-                    tokenStorage.saveTokens(session.accessToken, session.refreshToken)
+                    tokenStorage.saveTokens(session.accessToken, session.refreshToken, session.refreshTokenExpiresAt)
                 }
                 val updatedUser = AuthUser(
                     id = session.user.id,

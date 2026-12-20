@@ -8,11 +8,17 @@ import androidx.lifecycle.ViewModelProvider
 import com.savers.app.BuildConfig
 import com.savers.app.data.local.AndroidKeystoreCrypto
 import com.savers.app.data.local.DashboardCacheStorage
+import com.savers.app.data.local.DataStorePendingRevocationStorage
 import com.savers.app.data.local.DataStoreSecureTokenStorage
 import com.savers.app.data.local.FileDashboardCacheStorage
 import com.savers.app.data.local.LocalReportStorage
+import com.savers.app.data.local.OkHttpLogoutRevocationExecutor
+import com.savers.app.data.local.PendingRevocationProcessor
+import com.savers.app.data.local.PendingRevocationScheduler
+import com.savers.app.data.local.PendingRevocationStorage
 import com.savers.app.data.local.ReminderScheduler
 import com.savers.app.data.local.SecureTokenStorage
+import com.savers.app.data.local.WorkManagerPendingRevocationScheduler
 import com.savers.app.data.local.WorkManagerRecurringReminderScheduler
 import com.savers.app.data.local.saversDataStore
 import com.savers.app.data.remote.ApiClientFactory
@@ -62,6 +68,9 @@ interface AppContainer {
     val preferencesDataStore: DataStore<Preferences>
     val secureTokenStorage: SecureTokenStorage
     val dashboardCacheStorage: DashboardCacheStorage
+    val pendingRevocationStorage: PendingRevocationStorage
+    val pendingRevocationScheduler: PendingRevocationScheduler
+    val pendingRevocationProcessor: PendingRevocationProcessor
     val sessionManager: SessionManager
     val tokenRefreshCoordinator: TokenRefreshCoordinator
     val reminderScheduler: ReminderScheduler
@@ -117,6 +126,22 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
             json = json,
         )
     }
+    override val pendingRevocationStorage: PendingRevocationStorage by lazy {
+        DataStorePendingRevocationStorage(
+            dataStore = preferencesDataStore,
+            crypto = AndroidKeystoreCrypto(keyAlias = "savers_pending_revocations_aes_gcm_key"),
+            json = json,
+        )
+    }
+    override val pendingRevocationScheduler: PendingRevocationScheduler by lazy {
+        WorkManagerPendingRevocationScheduler(appContext)
+    }
+    override val pendingRevocationProcessor: PendingRevocationProcessor by lazy {
+        PendingRevocationProcessor(
+            storage = pendingRevocationStorage,
+            executor = OkHttpLogoutRevocationExecutor(BuildConfig.API_BASE_URL, refreshOkHttpClient, json),
+        )
+    }
     override val reminderScheduler: ReminderScheduler by lazy { WorkManagerRecurringReminderScheduler(appContext) }
     override val authRepository: AuthRepository by lazy {
         AuthRepository(
@@ -137,6 +162,8 @@ class DefaultAppContainer(private val appContext: Context) : AppContainer {
             reminderScheduler = reminderScheduler,
             json = json,
             dashboardCacheStorage = dashboardCacheStorage,
+            pendingRevocationStorage = pendingRevocationStorage,
+            pendingRevocationScheduler = pendingRevocationScheduler,
         )
     }
     override val categoryRepository: CategoryRepository by lazy { CategoryRepository(retrofit.create(CategoryApi::class.java), json) }
