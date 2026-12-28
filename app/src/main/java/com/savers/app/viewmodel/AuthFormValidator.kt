@@ -20,7 +20,8 @@ object AuthFormValidator {
         val trimmed = name.trim()
         return when {
             trimmed.isEmpty() -> "Nama lengkap wajib diisi."
-            trimmed.length > NAME_MAX_LENGTH -> "Nama lengkap maksimal $NAME_MAX_LENGTH karakter."
+            trimmed.codePointCount(0, trimmed.length) > NAME_MAX_LENGTH ->
+                "Nama lengkap maksimal $NAME_MAX_LENGTH karakter."
             else -> null
         }
     }
@@ -28,9 +29,9 @@ object AuthFormValidator {
     fun validateEmail(email: String): String? {
         val trimmed = email.trim()
         return when {
-            trimmed.isEmpty() -> "Email wajib diisi."
-            trimmed.length > EMAIL_MAX_LENGTH -> "Email maksimal $EMAIL_MAX_LENGTH karakter."
-            !EMAIL_REGEX.matches(trimmed) -> "Format email tidak valid."
+            trimmed.isEmpty() -> "Alamat email wajib diisi."
+            trimmed.length > EMAIL_MAX_LENGTH -> "Alamat email maksimal $EMAIL_MAX_LENGTH karakter."
+            !EMAIL_REGEX.matches(trimmed) -> "Format alamat email tidak valid. Contoh: nama@email.com."
             else -> null
         }
     }
@@ -51,7 +52,7 @@ object AuthFormValidator {
             unicodeCharCount < PASSWORD_MIN_UNICODE_CHARS ->
                 "Kata sandi minimal $PASSWORD_MIN_UNICODE_CHARS karakter."
             utf8ByteCount > PASSWORD_MAX_UTF8_BYTES ->
-                "Kata sandi maksimal $PASSWORD_MAX_UTF8_BYTES byte UTF-8."
+                "Kata sandi melebihi batas maksimum $PASSWORD_MAX_UTF8_BYTES byte UTF-8."
             else -> null
         }
     }
@@ -59,7 +60,7 @@ object AuthFormValidator {
     fun validateConfirmPassword(password: String, confirmPassword: String): String? {
         return when {
             confirmPassword.isEmpty() -> "Konfirmasi kata sandi wajib diisi."
-            confirmPassword != password -> "Konfirmasi kata sandi tidak cocok."
+            confirmPassword != password -> "Konfirmasi kata sandi tidak cocok dengan kata sandi."
             else -> null
         }
     }

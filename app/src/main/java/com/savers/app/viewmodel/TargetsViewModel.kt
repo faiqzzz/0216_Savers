@@ -257,16 +257,16 @@ class TargetsViewModel(
         val key = form.effectiveDraftKey
         val value = form.customValue.trim()
         if (key.isEmpty()) {
-            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Isi nama field dinamis terlebih dahulu.")) }
+            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Isi nama informasi tambahan terlebih dahulu.")) }
             return
         }
         if (value.isEmpty()) {
-            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Isi nilai untuk field \"$key\".")) }
+            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Isi nilai untuk \"$key\".")) }
             return
         }
         val nextFields = form.customFields + (key to value)
         if (!isWithinJsonLimit(nextFields)) {
-            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Total ukuran field dinamis maksimal 16 KB.")) }
+            _uiState.update { it.copy(form = it.form.copy(customFieldError = "Ukuran informasi tambahan melebihi batas maksimal 16 KB.")) }
             return
         }
         _uiState.update {
@@ -303,7 +303,11 @@ class TargetsViewModel(
             titleTrimmed.codePointCount(0, titleTrimmed.length) > 120 -> "Judul maksimal 120 karakter."
             else -> null
         }
-        val categoryError = if (form.categoryId == null) "Pilih kategori tabungan." else null
+        val categoryError = when {
+            form.categoryId != null -> null
+            state.categories.isEmpty() -> "Belum ada kategori tabungan. Buat kategori Tabungan terlebih dahulu."
+            else -> "Pilih kategori tabungan."
+        }
 
         val amountNormalizedInput = form.targetAmount.trim().replace(',', '.')
         val amountValue = amountNormalizedInput.toBigDecimalOrNull()
@@ -334,13 +338,13 @@ class TargetsViewModel(
         if (draftValue.isNotEmpty() || (form.isManualCustomKey && draftManualKey.isNotEmpty())) {
             val draftKey = form.effectiveDraftKey
             when {
-                draftKey.isEmpty() -> customFieldError = "Isi nama field dinamis atau kosongkan nilainya."
-                draftValue.isEmpty() -> customFieldError = "Isi nilai field dinamis atau kosongkan namanya."
+                draftKey.isEmpty() -> customFieldError = "Isi nama informasi tambahan atau kosongkan nilainya."
+                draftValue.isEmpty() -> customFieldError = "Isi nilai informasi tambahan atau kosongkan namanya."
                 else -> mergedCustomFields[draftKey] = draftValue
             }
         }
         if (customFieldError == null && !isWithinJsonLimit(mergedCustomFields)) {
-            customFieldError = "Total ukuran field dinamis maksimal 16 KB."
+            customFieldError = "Ukuran informasi tambahan melebihi batas maksimal 16 KB."
         }
 
         if (titleError != null || categoryError != null || amountError != null || deadlineError != null || customFieldError != null) {

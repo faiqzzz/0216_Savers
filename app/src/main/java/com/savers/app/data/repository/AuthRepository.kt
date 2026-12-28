@@ -15,6 +15,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import retrofit2.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 data class AuthUser(
     val id: String,
@@ -131,11 +132,18 @@ class AuthRepository(
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (_: SocketTimeoutException) {
+            AuthResult.Failure(
+                AuthFailure(
+                    code = "NETWORK_TIMEOUT",
+                    message = "Koneksi ke server membutuhkan waktu terlalu lama. Server mungkin sedang aktif kembali, silakan coba lagi.",
+                ),
+            )
         } catch (_: IOException) {
             AuthResult.Failure(
                 AuthFailure(
                     code = "NETWORK_ERROR",
-                    message = "Tidak dapat terhubung ke server. Periksa koneksi dan pastikan backend Savers berjalan.",
+                    message = "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.",
                 ),
             )
         } catch (_: SerializationException) {
@@ -144,7 +152,7 @@ class AuthRepository(
             )
         } catch (_: Exception) {
             AuthResult.Failure(
-                AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan saat menyimpan sesi. Coba lagi."),
+                AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan saat menyimpan sesi. Silakan coba lagi."),
             )
         }
     }
@@ -156,11 +164,12 @@ class AuthRepository(
         return AuthFailure(
             code = apiError?.code ?: "HTTP_$statusCode",
             message = apiError?.message ?: when (statusCode) {
-                401 -> "Email atau kata sandi tidak sesuai."
-                409 -> "Email sudah terdaftar."
-                422 -> "Periksa kembali data yang dimasukkan."
-                429 -> "Terlalu banyak percobaan. Coba lagi beberapa saat."
-                else -> "Permintaan gagal. Coba lagi nanti."
+                401 -> "Autentikasi gagal. Periksa kembali email dan kata sandi Anda."
+                409 -> "Alamat email ini sudah terdaftar. Silakan masuk atau gunakan email lain."
+                422 -> "Beberapa data yang Anda masukkan belum valid. Silakan periksa kembali."
+                429 -> "Terlalu banyak percobaan. Silakan tunggu beberapa saat sebelum mencoba kembali."
+                in 500..599 -> "Server sedang mengalami kendala. Silakan coba beberapa saat lagi."
+                else -> "Permintaan gagal diproses. Silakan coba lagi nanti."
             },
             fields = apiError?.fields.orEmpty(),
         )

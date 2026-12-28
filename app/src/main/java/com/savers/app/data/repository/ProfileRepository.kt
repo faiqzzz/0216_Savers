@@ -19,6 +19,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.Instant
 
 data class UserProfile(
@@ -110,12 +111,14 @@ class ProfileRepository(
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (_: SocketTimeoutException) {
+        ProfileResult.Failure(AuthFailure("NETWORK_TIMEOUT", "Koneksi ke server membutuhkan waktu terlalu lama. Silakan coba lagi."))
     } catch (_: IOException) {
-        ProfileResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung. Periksa koneksi dan coba lagi."))
+        ProfileResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi."))
     } catch (_: SerializationException) {
         ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Format respons server tidak dapat dibaca."))
     } catch (_: Exception) {
-        ProfileResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan. Coba lagi."))
+        ProfileResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan tak terduga. Silakan coba lagi."))
     }
 
     private suspend fun <Dto, Model> execute(
@@ -132,12 +135,14 @@ class ProfileRepository(
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (_: SocketTimeoutException) {
+        ProfileResult.Failure(AuthFailure("NETWORK_TIMEOUT", "Koneksi ke server membutuhkan waktu terlalu lama. Silakan coba lagi."))
     } catch (_: IOException) {
-        ProfileResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung. Periksa koneksi dan coba lagi."))
+        ProfileResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi."))
     } catch (_: SerializationException) {
         ProfileResult.Failure(AuthFailure("INVALID_RESPONSE", "Format respons server tidak dapat dibaca."))
     } catch (_: Exception) {
-        ProfileResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan. Coba lagi."))
+        ProfileResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan tak terduga. Silakan coba lagi."))
     }
 
     private fun parseFailure(status: Int, raw: String?): AuthFailure {

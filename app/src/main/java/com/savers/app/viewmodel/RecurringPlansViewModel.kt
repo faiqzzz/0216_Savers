@@ -165,6 +165,13 @@ class RecurringPlansViewModel(
     }
 
     fun onOpenEdit(plan: RecurringPlanItem) {
+        val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
+        val parsedDate = runCatching { LocalDate.parse(plan.nextRunDate.trim()) }.getOrNull()
+        val initialDateError = if (parsedDate != null && parsedDate.isBefore(today)) {
+            "Jadwal berikutnya sudah lewat. Pilih tanggal hari ini atau setelahnya sebelum menyimpan."
+        } else {
+            null
+        }
         _uiState.update {
             it.copy(
                 isFormDialogVisible = true,
@@ -178,6 +185,7 @@ class RecurringPlansViewModel(
                     nextRunDate = plan.nextRunDate,
                     remindTime = plan.remindTime,
                     isActive = plan.isActive,
+                    dateError = initialDateError,
                 ),
             )
         }
@@ -192,7 +200,24 @@ class RecurringPlansViewModel(
     fun onTitleChange(value: String) = _uiState.update { it.copy(form = it.form.copy(title = value, titleError = null), formErrorMessage = null) }
     fun onAmountChange(value: String) = _uiState.update { it.copy(form = it.form.copy(amount = sanitizeRupiahInput(value), amountError = null), formErrorMessage = null) }
     fun onFrequencyChange(value: String) = _uiState.update { it.copy(form = it.form.copy(frequency = value), formErrorMessage = null) }
-    fun onDateSelected(isoDate: String) = _uiState.update { it.copy(form = it.form.copy(nextRunDate = isoDate, dateError = null), formErrorMessage = null) }
+    fun onDateSelected(isoDate: String) {
+        val today = LocalDate.now(ZoneId.of("Asia/Jakarta"))
+        val parsed = runCatching { LocalDate.parse(isoDate.trim()) }.getOrNull()
+        val error = when {
+            parsed == null -> "Format tanggal jadwal tidak valid."
+            parsed.isBefore(today) -> "Tanggal jadwal tidak boleh sebelum hari ini (WIB)."
+            else -> null
+        }
+        _uiState.update {
+            it.copy(
+                form = it.form.copy(
+                    nextRunDate = if (error == null) isoDate else it.form.nextRunDate,
+                    dateError = error,
+                ),
+                formErrorMessage = null,
+            )
+        }
+    }
     fun onRemindTimeChange(value: String) = _uiState.update { it.copy(form = it.form.copy(remindTime = value, remindTimeError = null), formErrorMessage = null) }
     fun onActiveChange(active: Boolean) = _uiState.update { it.copy(form = it.form.copy(isActive = active), formErrorMessage = null) }
 
@@ -201,7 +226,11 @@ class RecurringPlansViewModel(
         if (state.isSaving || !state.isPro) return
         val form = state.form
 
-        val targetError = if (form.targetId == null) "Pilih target tabungan tujuan." else null
+        val targetError = when {
+            form.targetId != null -> null
+            state.targets.isEmpty() -> "Belum ada target tabungan. Buat target tabungan terlebih dahulu."
+            else -> "Pilih target tabungan tujuan."
+        }
         val titleTrimmed = form.title.trim()
         val titleError = when {
             titleTrimmed.isEmpty() -> "Judul rencana wajib diisi."

@@ -210,7 +210,12 @@ class BudgetsViewModel(
         if (state.isSaving || !state.isPro) return
         val form = state.form
 
-        val categoryError = if (form.categoryId == null) "Pilih kategori pengeluaran." else null
+        val categoryError = when {
+            form.categoryId != null -> null
+            state.expenseCategories.isEmpty() ->
+                "Belum ada kategori pengeluaran. Buat kategori Pengeluaran terlebih dahulu."
+            else -> "Pilih kategori pengeluaran."
+        }
         val parsedYear = form.periodYear.trim().toIntOrNull()
         val periodError = when {
             form.periodMonth !in 1..12 -> "Bulan harus antara 1 dan 12."
@@ -237,7 +242,7 @@ class BudgetsViewModel(
             !warning.isFinite() || !critical.isFinite() ||
             warning < 0.0 || critical > 100.0 || warning >= critical
         ) {
-            "Ambang peringatan harus memenuhi 0 <= Peringatan < Kritis <= 100."
+            "Ambang peringatan harus lebih kecil dari ambang kritis (dalam rentang 0% sampai 100%)."
         } else {
             null
         }

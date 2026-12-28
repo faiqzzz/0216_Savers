@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 data class TransactionCategory(
     val id: String,
@@ -88,12 +89,14 @@ class TransactionRepository(
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (_: SocketTimeoutException) {
+        TransactionResult.Failure(AuthFailure("NETWORK_TIMEOUT", "Koneksi ke server membutuhkan waktu terlalu lama. Silakan coba lagi."))
     } catch (_: IOException) {
-        TransactionResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung. Periksa koneksi dan coba lagi."))
+        TransactionResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi."))
     } catch (_: SerializationException) {
         TransactionResult.Failure(AuthFailure("INVALID_RESPONSE", "Format respons server tidak dapat dibaca."))
     } catch (_: Exception) {
-        TransactionResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan. Coba lagi."))
+        TransactionResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan tak terduga. Silakan coba lagi."))
     }
 
     private fun parseFailure(status: Int, raw: String?): AuthFailure {

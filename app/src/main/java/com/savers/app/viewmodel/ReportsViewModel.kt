@@ -107,9 +107,9 @@ class ReportsViewModel(
 
         val dateError = when {
             from == null || to == null -> "Pilih tanggal mulai dan tanggal selesai yang valid."
-            from.isAfter(to) -> "Tanggal mulai tidak boleh lebih besar dari tanggal selesai."
+            from.isAfter(to) -> "Tanggal mulai tidak boleh melebihi tanggal selesai."
             to.isAfter(today) -> "Tanggal selesai tidak boleh melebihi hari ini (WIB)."
-            ChronoUnit.DAYS.between(from, to) + 1 > 366 -> "Rentang laporan maksimal 366 hari. Persempit rentang tanggal."
+            ChronoUnit.DAYS.between(from, to) + 1 > 366 -> "Rentang laporan maksimal 366 hari. Silakan persempit periode laporan."
             else -> null
         }
 

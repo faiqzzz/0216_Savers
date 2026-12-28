@@ -222,7 +222,12 @@ class TransactionsViewModel(
         if (state.isSaving) return
         val form = state.form
 
-        val categoryError = if (form.categoryId == null) "Pilih kategori yang sesuai." else null
+        val categoryError = when {
+            form.categoryId != null -> null
+            state.categoriesForType(form.type).isEmpty() ->
+                "Belum ada kategori untuk jenis transaksi ini. Buat kategori terlebih dahulu."
+            else -> "Pilih kategori yang sesuai."
+        }
 
         val amountNormalized = form.amount.trim().replace(',', '.')
         val amountValue = amountNormalized.toBigDecimalOrNull()
@@ -248,7 +253,11 @@ class TransactionsViewModel(
         if (form.type == "DEPOSIT") {
             val selectedTarget = state.targets.firstOrNull { it.id == form.targetId }
             if (selectedTarget == null) {
-                targetError = "Pilih target tabungan aktif."
+                targetError = if (state.activeTargets.isEmpty()) {
+                    "Belum ada target tabungan aktif. Buat atau aktifkan target terlebih dahulu."
+                } else {
+                    "Pilih target tabungan aktif."
+                }
             } else {
                 val sameTargetEdit = form.isEditMode && form.originalTargetId == selectedTarget.id
                 val oldAmount = if (sameTargetEdit) form.originalAmount?.toBigDecimalOrNull() ?: BigDecimal.ZERO else BigDecimal.ZERO

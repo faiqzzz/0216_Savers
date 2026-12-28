@@ -65,12 +65,21 @@ class LoginViewModel(
     }
 
     private fun applyFailure(error: AuthFailure) {
+        val mappedEmailError = error.fields["email"]
+            ?: if (error.code == "ACCOUNT_NOT_FOUND") error.message else null
+        val mappedPasswordError = error.fields["password"]
+            ?: if (error.code == "INVALID_PASSWORD") error.message else null
+        val bannerMessage = if (mappedEmailError != null || mappedPasswordError != null) {
+            null
+        } else {
+            error.message
+        }
         _uiState.update {
             it.copy(
                 isLoading = false,
-                emailError = error.fields["email"],
-                passwordError = error.fields["password"],
-                errorMessage = error.message,
+                emailError = mappedEmailError,
+                passwordError = mappedPasswordError,
+                errorMessage = bannerMessage,
             )
         }
     }

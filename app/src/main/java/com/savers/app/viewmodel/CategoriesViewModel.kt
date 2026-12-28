@@ -150,7 +150,7 @@ class CategoriesViewModel(
 
         val trimmedColor = form.colorHex.trim()
         val colorError = if (trimmedColor.isNotEmpty() && !COLOR_HEX_REGEX.matches(trimmedColor)) {
-            "Format warna harus #RRGGBB (contoh: #0F766E)."
+            "Format warna harus #RRGGBB (contoh: #059669)."
         } else {
             null
         }

@@ -99,14 +99,17 @@ class RegisterViewModel(
     }
 
     private fun applyFailure(error: AuthFailure) {
+        val mappedEmailError = error.fields["email"]
+            ?: if (error.code == "EMAIL_ALREADY_EXISTS") error.message else null
+        val hasFieldError = error.fields.isNotEmpty() || mappedEmailError != null
         _uiState.update {
             it.copy(
                 isLoading = false,
                 nameError = error.fields["name"],
-                emailError = error.fields["email"],
+                emailError = mappedEmailError,
                 passwordError = error.fields["password"],
                 confirmPasswordError = error.fields["confirm_password"],
-                errorMessage = error.message,
+                errorMessage = if (hasFieldError) null else error.message,
             )
         }
     }

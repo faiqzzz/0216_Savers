@@ -21,9 +21,9 @@ object ApiClientFactory {
     }
 
     fun createPlainOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
     fun createOkHttpClient(
@@ -31,9 +31,9 @@ object ApiClientFactory {
         authenticator: Authenticator? = null,
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
         if (tokenStorage != null) builder.addInterceptor(AccessTokenInterceptor(tokenStorage))
         if (authenticator != null) builder.authenticator(authenticator)
         return builder.build()

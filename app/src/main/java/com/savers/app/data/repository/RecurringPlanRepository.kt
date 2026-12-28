@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import retrofit2.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 data class RecurringPlanItem(
     val id: String,
@@ -78,12 +79,14 @@ class RecurringPlanRepository(
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (_: SocketTimeoutException) {
+        RecurringPlanResult.Failure(AuthFailure("NETWORK_TIMEOUT", "Koneksi ke server membutuhkan waktu terlalu lama. Silakan coba lagi."))
     } catch (_: IOException) {
-        RecurringPlanResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung. Periksa koneksi dan coba lagi."))
+        RecurringPlanResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi."))
     } catch (_: SerializationException) {
         RecurringPlanResult.Failure(AuthFailure("INVALID_RESPONSE", "Format respons server tidak dapat dibaca."))
     } catch (_: Exception) {
-        RecurringPlanResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan. Coba lagi."))
+        RecurringPlanResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan tak terduga. Silakan coba lagi."))
     }
 
     private fun parseFailure(status: Int, raw: String?): AuthFailure {

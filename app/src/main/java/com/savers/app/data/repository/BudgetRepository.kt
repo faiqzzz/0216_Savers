@@ -10,6 +10,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 data class MonthlyBudgetItem(
     val id: String,
@@ -84,12 +85,14 @@ class BudgetRepository(
         block()
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (_: SocketTimeoutException) {
+        BudgetResult.Failure(AuthFailure("NETWORK_TIMEOUT", "Koneksi ke server membutuhkan waktu terlalu lama. Silakan coba lagi."))
     } catch (_: IOException) {
-        BudgetResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung ke server. Periksa koneksi Anda."))
+        BudgetResult.Failure(AuthFailure("NETWORK_ERROR", "Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi."))
     } catch (_: SerializationException) {
         BudgetResult.Failure(AuthFailure("INVALID_RESPONSE", "Format respons anggaran tidak dapat dibaca."))
     } catch (_: Exception) {
-        BudgetResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan tak terduga."))
+        BudgetResult.Failure(AuthFailure("UNEXPECTED_ERROR", "Terjadi kesalahan tak terduga. Silakan coba lagi."))
     }
 
     private fun parseFailure(statusCode: Int, rawBody: String?): AuthFailure {
