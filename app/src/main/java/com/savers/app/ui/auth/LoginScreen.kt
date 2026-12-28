@@ -42,7 +42,8 @@ fun LoginScreen(
         AuthTextField(
             value = uiState.email,
             onValueChange = onEmailChange,
-            label = "Email",
+            label = "Alamat Email",
+            placeholder = "nama@email.com",
             errorMessage = uiState.emailError,
             enabled = !uiState.isLoading,
             keyboardOptions = KeyboardOptions(

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,7 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -54,9 +52,11 @@ import com.savers.app.ui.theme.ForestEmerald
 import com.savers.app.ui.theme.PureWhite
 
 /**
- * Tata letak autentikasi Savers bergaya editorial fintech:
- * hero visual botanikal-emerald di bagian atas, diikuti kartu form putih melayang
- * yang tumpang tindih halus dengan tepi bawah hero, dan navigasi bawah yang tenang.
+ * Tata letak autentikasi Savers:
+ * - Hero visual botanikal-emerald full-bleed di bagian atas.
+ * - Sheet/card putih bersih penuh hingga tepi kiri, kanan, dan bawah layar
+ *   tanpa bingkai latar tambahan di sekelilingnya.
+ * - Hierarki tipografi tegas antara merek, judul utama, subjudul, label field, dan CTA.
  */
 @Composable
 fun AuthScreenContainer(
@@ -67,103 +67,111 @@ fun AuthScreenContainer(
     onFooterActionClick: () -> Unit,
     isActionEnabled: Boolean,
     modifier: Modifier = Modifier,
-    heroHeight: Dp = 236.dp,
+    heroHeight: Dp = 248.dp,
     formContent: @Composable ColumnScope.() -> Unit,
 ) {
+    val sheetOverlap = 32.dp
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.surface),
     ) {
+        // Hero visual di lapisan belakang bagian atas (full-bleed sampai status bar)
+        AuthEditorialHeroBanner(
+            height = heroHeight + sheetOverlap,
+            bottomContentPadding = sheetOverlap + 22.dp,
+        )
+
+        // Sheet putih penuh dari bawah hero hingga mentok ke bawah layar
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
-                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState()),
         ) {
-            AuthEditorialHeroBanner(
-                height = heroHeight,
-            )
+            Spacer(modifier = Modifier.height(heroHeight))
 
-            // Kartu form putih melayang menumpuk halus di atas tepi bawah hero
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = (-28).dp)
-                    .padding(horizontal = 20.dp)
-                    .shadow(
-                        elevation = 16.dp,
-                        shape = RoundedCornerShape(28.dp),
-                        ambientColor = DeepForestInk.copy(alpha = 0.12f),
-                        spotColor = DeepForestInk.copy(alpha = 0.12f),
-                    ),
-                shape = RoundedCornerShape(28.dp),
+                    .weight(1f, fill = true),
+                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp)
+                        .padding(top = 28.dp, bottom = 20.dp),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = 27.sp,
+                            lineHeight = 33.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.6).sp,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        content = formContent,
+                    )
+
+                    Spacer(modifier = Modifier.weight(1f, fill = true))
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = subtitle,
+                            text = footerPrompt,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        TextButton(
+                            onClick = onFooterActionClick,
+                            enabled = isActionEnabled,
+                        ) {
+                            Text(
+                                text = footerActionLabel,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    formContent()
                 }
             }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .offset(y = (-12).dp)
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = footerPrompt,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(
-                    onClick = onFooterActionClick,
-                    enabled = isActionEnabled,
-                ) {
-                    Text(
-                        text = footerActionLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
-/**
- * Panel visual atas bergaya arsitektural botanikal emerald (tanpa ikon AI generik atau foto stok palsu).
- * Memberi kontras kedalaman hijau tua-emerald di bagian atas agar kartu putih di bawahnya terasa mewah.
- */
 @Composable
 private fun AuthEditorialHeroBanner(
     height: Dp,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -175,7 +183,6 @@ private fun AuthEditorialHeroBanner(
             val w = size.width
             val h = size.height
 
-            // Latar dasar emerald dalam menuju hijau botanikal hangat
             drawRect(
                 brush = Brush.linearGradient(
                     colors = listOf(
@@ -189,7 +196,6 @@ private fun AuthEditorialHeroBanner(
                 ),
             )
 
-            // Sapuan cahaya matahari pagi lembut di kanan atas
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
@@ -197,23 +203,22 @@ private fun AuthEditorialHeroBanner(
                         BotanicalGradientStart.copy(alpha = 0.08f),
                         Color.Transparent,
                     ),
-                    center = Offset(w * 0.85f, h * 0.22f),
+                    center = Offset(w * 0.85f, h * 0.20f),
                     radius = w * 0.58f,
                 ),
                 radius = w * 0.58f,
-                center = Offset(w * 0.85f, h * 0.22f),
+                center = Offset(w * 0.85f, h * 0.20f),
             )
 
-            // Lengkungan arsitektural travertine/kaca halus
             drawCircle(
                 color = PureWhite.copy(alpha = 0.08f),
                 radius = w * 0.44f,
-                center = Offset(w * 0.86f, h * 0.72f),
+                center = Offset(w * 0.86f, h * 0.68f),
             )
             drawCircle(
                 color = PureWhite.copy(alpha = 0.14f),
                 radius = w * 0.44f,
-                center = Offset(w * 0.86f, h * 0.72f),
+                center = Offset(w * 0.86f, h * 0.68f),
                 style = Stroke(width = 1.5.dp.toPx()),
             )
             drawCircle(
@@ -222,11 +227,10 @@ private fun AuthEditorialHeroBanner(
                 center = Offset(w * 0.14f, h * 0.16f),
             )
 
-            // Siluet daun botanikal minimalis di sisi kanan
             val leafPath = Path().apply {
-                moveTo(w * 0.68f, h * 0.98f)
-                cubicTo(w * 0.70f, h * 0.52f, w * 0.86f, h * 0.28f, w * 1.02f, h * 0.20f)
-                cubicTo(w * 0.98f, h * 0.58f, w * 0.88f, h * 0.82f, w * 0.68f, h * 0.98f)
+                moveTo(w * 0.68f, h * 0.96f)
+                cubicTo(w * 0.70f, h * 0.50f, w * 0.86f, h * 0.26f, w * 1.02f, h * 0.18f)
+                cubicTo(w * 0.98f, h * 0.56f, w * 0.88f, h * 0.80f, w * 0.68f, h * 0.96f)
                 close()
             }
             drawPath(
@@ -236,15 +240,14 @@ private fun AuthEditorialHeroBanner(
                         PureWhite.copy(alpha = 0.16f),
                         PureWhite.copy(alpha = 0.04f),
                     ),
-                    start = Offset(w * 0.70f, h * 0.30f),
+                    start = Offset(w * 0.70f, h * 0.28f),
                     end = Offset(w, h),
                 ),
             )
 
-            // Garis urat daun tipis
             val stemPath = Path().apply {
-                moveTo(w * 0.69f, h * 0.96f)
-                cubicTo(w * 0.78f, h * 0.66f, w * 0.88f, h * 0.44f, w * 0.99f, h * 0.24f)
+                moveTo(w * 0.69f, h * 0.94f)
+                cubicTo(w * 0.78f, h * 0.64f, w * 0.88f, h * 0.42f, w * 0.99f, h * 0.22f)
             }
             drawPath(
                 path = stemPath,
@@ -258,22 +261,26 @@ private fun AuthEditorialHeroBanner(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 44.dp),
+                .padding(bottom = bottomContentPadding),
             verticalArrangement = Arrangement.Bottom,
         ) {
             Text(
                 text = "Savers",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 30.sp,
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontSize = 34.sp,
+                    lineHeight = 38.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.8).sp,
+                    letterSpacing = (-1.0).sp,
                 ),
                 color = PureWhite,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Tabungan terencana, finansial lebih tenang.",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                ),
                 color = PureWhite.copy(alpha = 0.86f),
             )
         }
@@ -287,13 +294,16 @@ fun AuthErrorBanner(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.errorContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
     ) {
         Text(
             text = message,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+            ),
             color = MaterialTheme.colorScheme.onErrorContainer,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
         )
@@ -310,28 +320,58 @@ fun AuthTextField(
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(text = label) },
-        isError = errorMessage != null,
-        supportingText = errorMessage?.let { message ->
-            { Text(text = message) }
-        },
-        singleLine = true,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.background,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-        ),
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
+    Column(
         modifier = modifier.fillMaxWidth(),
-    )
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = if (placeholder.isNotEmpty()) {
+                {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    )
+                }
+            } else {
+                null
+            },
+            isError = errorMessage != null,
+            supportingText = errorMessage?.let { message ->
+                {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            },
+            singleLine = true,
+            enabled = enabled,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            ),
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
@@ -347,46 +387,72 @@ fun AuthPasswordField(
     keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier,
     helperText: String? = null,
+    placeholder: String = "Masukkan kata sandi",
 ) {
     val supportingMessage = errorMessage ?: helperText
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(text = label) },
-        isError = errorMessage != null,
-        supportingText = supportingMessage?.let { message ->
-            { Text(text = message) }
-        },
-        singleLine = true,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.background,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-        ),
-        visualTransformation = if (isPasswordVisible) {
-            VisualTransformation.None
-        } else {
-            PasswordVisualTransformation()
-        },
-        trailingIcon = {
-            TextButton(
-                onClick = onTogglePasswordVisibility,
-                enabled = enabled,
-            ) {
-                Text(
-                    text = if (isPasswordVisible) "Sembunyikan" else "Tampilkan",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        },
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
+    Column(
         modifier = modifier.fillMaxWidth(),
-    )
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                )
+            },
+            isError = errorMessage != null,
+            supportingText = supportingMessage?.let { message ->
+                {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            },
+            singleLine = true,
+            enabled = enabled,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            ),
+            visualTransformation = if (isPasswordVisible) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
+            trailingIcon = {
+                TextButton(
+                    onClick = onTogglePasswordVisibility,
+                    enabled = enabled,
+                ) {
+                    Text(
+                        text = if (isPasswordVisible) "Sembunyikan" else "Tampilkan",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
@@ -417,7 +483,10 @@ fun AuthPrimaryButton(
         } else {
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
             )
         }
     }

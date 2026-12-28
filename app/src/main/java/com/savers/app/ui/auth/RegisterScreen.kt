@@ -52,6 +52,7 @@ fun RegisterScreen(
             value = uiState.name,
             onValueChange = onNameChange,
             label = "Nama Lengkap",
+            placeholder = "Nama lengkap Anda",
             errorMessage = uiState.nameError,
             enabled = !uiState.isLoading,
             keyboardOptions = KeyboardOptions(
@@ -67,7 +68,8 @@ fun RegisterScreen(
         AuthTextField(
             value = uiState.email,
             onValueChange = onEmailChange,
-            label = "Email",
+            label = "Alamat Email",
+            placeholder = "nama@email.com",
             errorMessage = uiState.emailError,
             enabled = !uiState.isLoading,
             keyboardOptions = KeyboardOptions(
@@ -83,6 +85,7 @@ fun RegisterScreen(
             value = uiState.password,
             onValueChange = onPasswordChange,
             label = "Kata Sandi",
+            placeholder = "Minimal 8 karakter",
             helperText = "Minimal 8 karakter, maksimal 72 byte UTF-8.",
             isPasswordVisible = uiState.isPasswordVisible,
             onTogglePasswordVisibility = onTogglePasswordVisibility,
@@ -101,6 +104,7 @@ fun RegisterScreen(
             value = uiState.confirmPassword,
             onValueChange = onConfirmPasswordChange,
             label = "Konfirmasi Kata Sandi",
+            placeholder = "Ulangi kata sandi",
             isPasswordVisible = uiState.isConfirmPasswordVisible,
             onTogglePasswordVisibility = onToggleConfirmPasswordVisibility,
             errorMessage = uiState.confirmPasswordError,
@@ -117,18 +121,11 @@ fun RegisterScreen(
             ),
         )
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-        ) {
-            Text(
-                text = "Akun baru dimulai dengan paket STANDARD.",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            )
-        }
+        Text(
+            text = "Akun baru otomatis dimulai dengan paket STANDARD.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         uiState.errorMessage?.let { message ->
             AuthErrorBanner(message = message)
