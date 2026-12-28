@@ -53,7 +53,6 @@ import com.savers.app.ui.components.CalendarGlyphIcon
 import com.savers.app.ui.components.CategoryGlyphIcon
 import com.savers.app.ui.components.DocumentGlyphIcon
 import com.savers.app.ui.components.PlusGlyphIcon
-import com.savers.app.ui.components.RefreshGlyphIcon
 import com.savers.app.ui.components.SaversAvatarCircle
 import com.savers.app.ui.components.SaversCard
 import com.savers.app.ui.components.SaversCircleIconButton
@@ -106,42 +105,29 @@ fun DashboardScreen(
                 .padding(top = 12.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            // Top bar: avatar kiri + aksi melingkar kanan
+            // Top bar: avatar kiri + sapaan pengguna
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SaversAvatarCircle(
-                        name = state.user.name,
-                        isPro = state.user.role == "PRO",
-                        size = 44.dp,
-                        onClick = onOpenProfile,
+                SaversAvatarCircle(
+                    name = state.user.name,
+                    isPro = state.user.role == "PRO",
+                    size = 44.dp,
+                    onClick = onOpenProfile,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = "Halo, ${state.user.name.substringBefore(' ')}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = "Halo, ${state.user.name.substringBefore(' ')}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Text(
-                            text = if (state.user.role == "PRO") "Paket PRO" else "Paket STANDARD",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                SaversCircleIconButton(
-                    contentDescription = "Muat ulang data",
-                    onClick = onRetry,
-                    enabled = !state.isLoading,
-                ) { tint ->
-                    RefreshGlyphIcon(tint = tint, size = 19.dp)
+                    Text(
+                        text = if (state.user.role == "PRO") "Paket PRO" else "Paket STANDARD",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
