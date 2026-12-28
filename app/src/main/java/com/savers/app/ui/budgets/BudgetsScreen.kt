@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,11 +48,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.repository.MonthlyBudgetItem
 import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.SaversCard
 import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversDialogSelectField
+import com.savers.app.ui.components.SaversDialogTextField
+import com.savers.app.ui.components.SaversEmptyStateCard
+import com.savers.app.ui.components.SaversErrorBanner
 import com.savers.app.ui.components.SaversFilterPill
 import com.savers.app.ui.components.SaversSearchBar
 import com.savers.app.ui.components.SaversTopBar
@@ -193,36 +200,34 @@ fun BudgetsScreen(
             }
 
             state.infoMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Text(message, Modifier.fillMaxWidth().padding(12.dp), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodySmall)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Text(message, Modifier.fillMaxWidth().padding(14.dp), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodySmall)
                 }
             }
 
             state.errorMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(message, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
-                        TextButton(onClick = onRefresh) { Text("Ulangi") }
-                    }
-                }
+                SaversErrorBanner(message = message, onRetry = onRefresh)
             }
 
             if (state.isLoading && state.budgets.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
             } else if (state.budgets.isEmpty() && state.errorMessage == null) {
-                Card(
+                Box(
                     Modifier.fillMaxWidth().weight(1f).padding(bottom = inset.calculateBottomPadding() + 12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Belum ada anggaran bulanan", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Tetapkan batas pengeluaran bulanan untuk kategori pengeluaran agar keuangan lebih terkendali.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(onClick = onOpenCreate, modifier = Modifier.padding(top = 16.dp)) { Text("Buat anggaran") }
-                    }
+                    SaversEmptyStateCard(
+                        title = "Belum ada anggaran bulanan",
+                        description = "Tetapkan batas pengeluaran per kategori agar pengeluaran bulanan lebih terkendali.",
+                        actionLabel = "Buat anggaran",
+                        onAction = onOpenCreate,
+                    )
                 }
             } else {
                 LazyColumn(
@@ -320,30 +325,61 @@ private fun BudgetCard(
     val remainingValue = item.remainingAmount.toBigDecimalOrNull() ?: BigDecimal.ZERO
     val dotColor = parseHexColor(item.categoryColorHex) ?: MaterialTheme.colorScheme.primary
 
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SaversCard(
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(18.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                    Box(Modifier.size(12.dp).clip(CircleShape).background(dotColor))
-                    Column {
-                        Text(item.categoryName, style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(dotColor.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(14.dp).clip(CircleShape).background(dotColor))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(item.categoryName, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                         Text(formatIndonesianPeriod(item.periodMonth, item.periodYear), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Surface(color = statusBg, shape = RoundedCornerShape(50)) {
-                    Text(statusLabel, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = statusFg)
+                    Text(
+                        text = statusLabel,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = statusFg,
+                    )
                 }
             }
 
             LinearProgressIndicator(
                 progress = { (item.usagePercent / 100.0).toFloat().coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50)),
                 color = barColor,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Terpakai ${formatRupiah(item.spentAmount)} / ${formatRupiah(item.limitAmount)}", style = MaterialTheme.typography.bodySmall)
-                Text("${formatPercent(item.usagePercent)}%", style = MaterialTheme.typography.labelMedium, color = barColor)
+                Text(
+                    text = "Terpakai ${formatRupiah(item.spentAmount)} / ${formatRupiah(item.limitAmount)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "${formatPercent(item.usagePercent)}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = barColor,
+                )
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -353,21 +389,23 @@ private fun BudgetCard(
                     "Sisa ${formatRupiah(item.remainingAmount)}"
                 }
                 Text(
-                    remText,
+                    text = remText,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (remainingValue < BigDecimal.ZERO) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    "Ambang ${formatPercent(item.warningPercent)}% / ${formatPercent(item.criticalPercent)}%",
+                    text = "Ambang ${formatPercent(item.warningPercent)}% / ${formatPercent(item.criticalPercent)}%",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onEdit) { Text("Edit") }
+                TextButton(onClick = onEdit) {
+                    Text("Edit", style = MaterialTheme.typography.labelMedium)
+                }
                 TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                    Text("Hapus")
+                    Text("Hapus", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -389,24 +427,34 @@ private fun BudgetFormDialog(
     val form = state.form
     var catMenuExpanded by remember { mutableStateOf(false) }
     var monthMenuExpanded by remember { mutableStateOf(false) }
-    val selectedCategoryName = state.expenseCategories.firstOrNull { it.id == form.categoryId }?.name ?: "Pilih kategori pengeluaran"
+    val selectedCategoryName = state.expenseCategories.firstOrNull { it.id == form.categoryId }?.name.orEmpty()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (form.isEditMode) "Edit anggaran bulanan" else "Tambah anggaran bulanan") },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = if (form.isEditMode) "Edit anggaran bulanan" else "Tambah anggaran bulanan",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                state.formErrorMessage?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                }
+                state.formErrorMessage?.let { SaversErrorBanner(message = it) }
 
                 Box {
-                    OutlinedButton(onClick = { catMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Kategori: $selectedCategoryName")
-                    }
+                    SaversDialogSelectField(
+                        label = "Kategori pengeluaran",
+                        valueText = selectedCategoryName,
+                        placeholder = "Pilih kategori pengeluaran",
+                        errorMessage = form.categoryError,
+                        onClick = { catMenuExpanded = true },
+                    )
                     DropdownMenu(expanded = catMenuExpanded, onDismissRequest = { catMenuExpanded = false }) {
                         state.expenseCategories.forEach { cat ->
                             DropdownMenuItem(
@@ -419,13 +467,19 @@ private fun BudgetFormDialog(
                         }
                     }
                 }
-                form.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        OutlinedButton(onClick = { monthMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(MONTH_NAMES_ID.getOrNull(form.periodMonth - 1) ?: "Bulan")
-                        }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(Modifier.weight(1.1f)) {
+                        SaversDialogSelectField(
+                            label = "Bulan",
+                            valueText = MONTH_NAMES_ID.getOrNull(form.periodMonth - 1).orEmpty(),
+                            placeholder = "Bulan",
+                            onClick = { monthMenuExpanded = true },
+                        )
                         DropdownMenu(expanded = monthMenuExpanded, onDismissRequest = { monthMenuExpanded = false }) {
                             MONTH_NAMES_ID.forEachIndexed { idx, name ->
                                 DropdownMenuItem(
@@ -438,61 +492,70 @@ private fun BudgetFormDialog(
                             }
                         }
                     }
-                    OutlinedTextField(
+                    SaversDialogTextField(
+                        label = "Tahun",
                         value = form.periodYear,
                         onValueChange = onFormYearChange,
-                        modifier = Modifier.weight(0.8f),
-                        label = { Text("Tahun") },
+                        placeholder = "2026",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
+                        modifier = Modifier.weight(0.9f),
                     )
                 }
-                form.periodError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                form.periodError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
 
-                OutlinedTextField(
+                SaversDialogTextField(
+                    label = "Batas anggaran",
                     value = form.limitAmount,
                     onValueChange = onLimitAmountChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Batas anggaran (Rp)") },
+                    placeholder = "Contoh: Rp2.000.000",
                     visualTransformation = RupiahInputVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    isError = form.amountError != null,
-                    supportingText = form.amountError?.let { { Text(it) } },
-                    singleLine = true,
+                    errorMessage = form.amountError,
                 )
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SaversDialogTextField(
+                        label = "Peringatan (%)",
                         value = form.warningPercent,
                         onValueChange = onWarningPercentChange,
-                        modifier = Modifier.weight(1f),
-                        label = { Text("Peringatan (%)") },
+                        placeholder = "80",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
+                        modifier = Modifier.weight(1f),
                     )
-                    OutlinedTextField(
+                    SaversDialogTextField(
+                        label = "Kritis (%)",
                         value = form.criticalPercent,
                         onValueChange = onCriticalPercentChange,
-                        modifier = Modifier.weight(1f),
-                        label = { Text("Kritis (%)") },
+                        placeholder = "100",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
+                        modifier = Modifier.weight(1f),
                     )
                 }
-                form.alertRulesError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                form.alertRulesError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = {
-            Button(onClick = onSave, enabled = !state.isSaving) {
+            Button(
+                onClick = onSave,
+                enabled = !state.isSaving,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.height(46.dp),
+            ) {
                 if (state.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Text("Simpan")
+                    Text(if (form.isEditMode) "Simpan" else "Simpan anggaran")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text("Batal") }
+            TextButton(onClick = onDismiss, enabled = !state.isSaving) {
+                Text("Batal", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         },
     )
 }

@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,31 +16,29 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
@@ -54,14 +53,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.savers.app.data.repository.RecurringPlanItem
+import com.savers.app.ui.components.CalendarGlyphIcon
 import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.SaversCard
 import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversDialogSelectField
+import com.savers.app.ui.components.SaversDialogTextField
+import com.savers.app.ui.components.SaversEmptyStateCard
+import com.savers.app.ui.components.SaversErrorBanner
+import com.savers.app.ui.components.SaversFilterPill
 import com.savers.app.ui.components.SaversSearchBar
 import com.savers.app.ui.components.SaversTopBar
 import com.savers.app.ui.targets.RupiahInputVisualTransformation
@@ -69,6 +77,8 @@ import com.savers.app.ui.targets.formatDisplayDateIndonesian
 import com.savers.app.ui.targets.localDateToUtcMillis
 import com.savers.app.ui.targets.utcMillisToLocalDate
 import com.savers.app.ui.theme.ForestEmerald
+import com.savers.app.ui.theme.MintPillSurface
+import com.savers.app.ui.theme.MintPillText
 import com.savers.app.ui.theme.PureWhite
 import com.savers.app.viewmodel.RecurringPlansUiState
 import java.math.BigDecimal
@@ -152,12 +162,12 @@ fun RecurringPlansScreen(
             )
 
             if (!state.isPro) {
-                Card(
-                    Modifier.fillMaxWidth().padding(top = 12.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                SaversCard(
+                    modifier = Modifier.padding(top = 8.dp),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentPadding = PaddingValues(20.dp),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Fitur Khusus Paket PRO", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Rencana Setoran Berkala membantu menjadwalkan pengingat rutin (harian, mingguan, atau bulanan) menuju target tabungan Anda. Pengingat lokal bersifat non-otomatis sehingga setoran tetap dicatat setelah konfirmasi Anda.",
@@ -168,7 +178,7 @@ fun RecurringPlansScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(onClick = onOpenProfile, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = onOpenProfile, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth()) {
                             Text("Lihat paket di Profil")
                         }
                     }
@@ -177,12 +187,17 @@ fun RecurringPlansScreen(
             }
 
             if (!hasNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                SaversCard(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    cornerRadius = 18.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
-                            "Izin notifikasi belum aktif. Rencana tetap tersimpan dan pengingat tampil di dalam aplikasi.",
+                            "Izin notifikasi belum aktif. Rencana tetap tersimpan dan pengingat tampil di aplikasi.",
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         TextButton(onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
                             Text("Izinkan")
@@ -191,60 +206,51 @@ fun RecurringPlansScreen(
                 }
             }
 
-            OutlinedTextField(
+            SaversSearchBar(
                 value = state.query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Cari rencana berkala") },
-                trailingIcon = if (state.query.isNotEmpty()) {
-                    { TextButton(onClick = { onQueryChange("") }) { Text("✕") } }
-                } else {
-                    null
-                },
-                singleLine = true,
+                placeholder = "Cari rencana berkala",
             )
             if (state.isLoading && state.plans.isNotEmpty()) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)))
             }
 
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = state.frequencyFilter == null, onClick = { onFrequencyFilterChange(null) }, label = { Text("Semua") })
-                FilterChip(selected = state.frequencyFilter == "DAILY", onClick = { onFrequencyFilterChange("DAILY") }, label = { Text("Harian") })
-                FilterChip(selected = state.frequencyFilter == "WEEKLY", onClick = { onFrequencyFilterChange("WEEKLY") }, label = { Text("Mingguan") })
-                FilterChip(selected = state.frequencyFilter == "MONTHLY", onClick = { onFrequencyFilterChange("MONTHLY") }, label = { Text("Bulanan") })
+                SaversFilterPill("Semua", state.frequencyFilter == null, { onFrequencyFilterChange(null) })
+                SaversFilterPill("Harian", state.frequencyFilter == "DAILY", { onFrequencyFilterChange("DAILY") })
+                SaversFilterPill("Mingguan", state.frequencyFilter == "WEEKLY", { onFrequencyFilterChange("WEEKLY") })
+                SaversFilterPill("Bulanan", state.frequencyFilter == "MONTHLY", { onFrequencyFilterChange("MONTHLY") })
             }
 
             state.infoMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Text(message, Modifier.fillMaxWidth().padding(12.dp), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodySmall)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Text(message, Modifier.fillMaxWidth().padding(14.dp), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodySmall)
                 }
             }
 
             state.errorMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(message, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
-                        TextButton(onClick = onRefresh) { Text("Ulangi") }
-                    }
-                }
+                SaversErrorBanner(message = message, onRetry = onRefresh)
             }
 
             if (state.isLoading && state.plans.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
             } else if (state.plans.isEmpty() && state.errorMessage == null) {
-                Card(
+                Box(
                     Modifier.fillMaxWidth().weight(1f).padding(bottom = inset.calculateBottomPadding() + 12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Belum ada rencana setoran berkala", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Buat jadwal pengingat rutin untuk membantu mencapai target tabungan lebih konsisten.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(onClick = onOpenCreate, modifier = Modifier.padding(top = 16.dp)) { Text("Buat rencana") }
-                    }
+                    SaversEmptyStateCard(
+                        title = "Belum ada rencana berkala",
+                        description = "Buat jadwal pengingat rutin untuk membantu mencapai target tabungan lebih konsisten.",
+                        actionLabel = "Buat rencana",
+                        onAction = onOpenCreate,
+                    )
                 }
             } else {
                 val todayJakarta = remember { LocalDate.now(ZoneId.of("Asia/Jakarta")) }
@@ -355,37 +361,77 @@ private fun RecurringPlanCard(
     onDelete: () -> Unit,
 ) {
     val canDeposit = plan.isActive && plan.targetStatus == "ACTIVE"
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(plan.title, style = MaterialTheme.typography.titleMedium)
-                    Text("Target: ${plan.targetTitle}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+    SaversCard(
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(18.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(if (plan.isActive) MintPillSurface else MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CalendarGlyphIcon(
+                            tint = if (plan.isActive) MintPillText else MaterialTheme.colorScheme.onSurfaceVariant,
+                            size = 18.dp,
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = plan.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = plan.targetTitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
                 Surface(
-                    color = if (plan.isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    color = if (plan.isActive) MintPillSurface else MaterialTheme.colorScheme.surfaceVariant,
                     shape = RoundedCornerShape(50),
                 ) {
                     Text(
-                        if (plan.isActive) plan.frequency.toUiFrequency() else "Nonaktif",
-                        Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        text = if (plan.isActive) plan.frequency.toUiFrequency() else "Nonaktif",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                         style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (plan.isActive) MintPillText else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
 
-            Text(formatRupiah(plan.amount), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Jadwal berikutnya: ${formatDisplayDateIndonesian(plan.nextRunDate)} · ${plan.remindTime} WIB",
+                text = formatRupiah(plan.amount),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "Jadwal berikutnya ${formatDisplayDateIndonesian(plan.nextRunDate)} · ${plan.remindTime} WIB",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             if (isOverdue && plan.isActive) {
-                Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(8.dp)) {
+                Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp)) {
                     Text(
-                        "Jadwal Terlewat — catat setoran atau perbarui tanggal jadwal.",
-                        Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        text = "Jadwal terlewat · catat setoran atau perbarui tanggal jadwal.",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
@@ -394,22 +440,35 @@ private fun RecurringPlanCard(
 
             if (plan.targetStatus != "ACTIVE") {
                 Text(
-                    "Pengingat ditangguhkan sementara karena target berstatus ${plan.targetStatus}.",
+                    text = "Pengingat ditangguhkan sementara karena target berstatus ${plan.targetStatus}.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onConfirmDeposit, enabled = canDeposit) {
-                    Text("Catat Setoran")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = onConfirmDeposit,
+                    enabled = canDeposit,
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Text("Catat Setoran", style = MaterialTheme.typography.labelMedium)
                 }
                 Row {
-                    TextButton(onClick = onEdit) { Text("Edit") }
+                    TextButton(onClick = onEdit) {
+                        Text("Edit", style = MaterialTheme.typography.labelMedium)
+                    }
                     TextButton(
                         onClick = onDelete,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text("Hapus") }
+                    ) {
+                        Text("Hapus", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
@@ -437,8 +496,7 @@ private fun RecurringPlanFormDialog(
     val selectedTarget = state.targets.firstOrNull { it.id == form.targetId }
 
     if (isDatePickerOpen) {
-        val todayJakarta = LocalDate.now(ZoneId.of("Asia/Jakarta"))
-        val minSelectableMillis = localDateToUtcMillis(todayJakarta)
+        val todayJakarta = maxOf(LocalDate.now(ZoneId.of("Asia/Jakarta")), LocalDate.now())
         val initialDate = runCatching { LocalDate.parse(form.nextRunDate.trim()) }.getOrNull()
             ?.takeUnless { it.isBefore(todayJakarta) }
             ?: todayJakarta
@@ -447,11 +505,13 @@ private fun RecurringPlanFormDialog(
             yearRange = todayJakarta.year..(todayJakarta.year + 50),
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    !utcMillisToLocalDate(utcTimeMillis).isBefore(maxOf(todayJakarta, LocalDate.now()))
+                    !utcMillisToLocalDate(utcTimeMillis).isBefore(todayJakarta)
                 override fun isSelectableYear(year: Int): Boolean = year >= todayJakarta.year
             },
         )
-        val isSelectedDateValid = datePickerState.selectedDateMillis?.let { it >= minSelectableMillis } == true
+        val isSelectedDateValid = datePickerState.selectedDateMillis?.let {
+            !utcMillisToLocalDate(it).isBefore(todayJakarta)
+        } == true
         DatePickerDialog(
             onDismissRequest = { isDatePickerOpen = false },
             confirmButton = {
@@ -459,7 +519,8 @@ private fun RecurringPlanFormDialog(
                     enabled = isSelectedDateValid,
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            if (millis >= minSelectableMillis) onDateSelected(utcMillisToLocalDate(millis).toString())
+                            val picked = utcMillisToLocalDate(millis)
+                            if (!picked.isBefore(todayJakarta)) onDateSelected(picked.toString())
                         }
                         isDatePickerOpen = false
                     },
@@ -471,19 +532,34 @@ private fun RecurringPlanFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (form.isEditMode) "Edit rencana berkala" else "Buat rencana berkala") },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = if (form.isEditMode) "Edit rencana berkala" else "Buat rencana berkala",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                state.formErrorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                state.formErrorMessage?.let { SaversErrorBanner(message = it) }
 
                 Box {
-                    OutlinedButton(onClick = { targetExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(selectedTarget?.title ?: "Pilih target tabungan")
-                    }
+                    SaversDialogSelectField(
+                        label = "Target tabungan",
+                        valueText = selectedTarget?.title.orEmpty(),
+                        placeholder = "Pilih target tabungan",
+                        errorMessage = form.targetError,
+                        onClick = { targetExpanded = true },
+                    )
                     DropdownMenu(expanded = targetExpanded, onDismissRequest = { targetExpanded = false }) {
                         state.targets.forEach { target ->
                             DropdownMenuItem(
-                                text = { Text("${target.title} (${target.status})") },
+                                text = { Text(target.title) },
                                 onClick = {
                                     onTargetChange(target.id)
                                     targetExpanded = false
@@ -492,77 +568,80 @@ private fun RecurringPlanFormDialog(
                         }
                     }
                 }
-                form.targetError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-                OutlinedTextField(
+                SaversDialogTextField(
+                    label = "Judul rencana",
                     value = form.title,
                     onValueChange = onTitleChange,
-                    label = { Text("Judul rencana") },
-                    isError = form.titleError != null,
-                    supportingText = form.titleError?.let { { Text(it) } },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "Contoh: Setoran Mingguan",
+                    errorMessage = form.titleError,
                 )
 
-                OutlinedTextField(
+                SaversDialogTextField(
+                    label = "Nominal setoran",
                     value = form.amount,
                     onValueChange = onAmountChange,
-                    label = { Text("Nominal rencana setoran") },
+                    placeholder = "Contoh: Rp500.000",
                     visualTransformation = rupiahTransformation,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    isError = form.amountError != null,
-                    supportingText = form.amountError?.let { { Text(it) } },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    errorMessage = form.amountError,
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Frekuensi", style = MaterialTheme.typography.labelMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Frekuensi", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = form.frequency == "DAILY", onClick = { onFrequencyChange("DAILY") }, label = { Text("Harian") })
-                        FilterChip(selected = form.frequency == "WEEKLY", onClick = { onFrequencyChange("WEEKLY") }, label = { Text("Mingguan") })
-                        FilterChip(selected = form.frequency == "MONTHLY", onClick = { onFrequencyChange("MONTHLY") }, label = { Text("Bulanan") })
+                        SaversFilterPill("Harian", form.frequency == "DAILY", { onFrequencyChange("DAILY") })
+                        SaversFilterPill("Mingguan", form.frequency == "WEEKLY", { onFrequencyChange("WEEKLY") })
+                        SaversFilterPill("Bulanan", form.frequency == "MONTHLY", { onFrequencyChange("MONTHLY") })
                     }
                 }
 
-                OutlinedButton(onClick = { isDatePickerOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        if (form.nextRunDate.isNotBlank()) "Jadwal berikutnya: ${formatDisplayDateIndonesian(form.nextRunDate)}"
-                        else "Pilih tanggal jadwal berikutnya",
-                    )
-                }
-                form.dateError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                SaversDialogSelectField(
+                    label = "Tanggal jadwal berikutnya",
+                    valueText = if (form.nextRunDate.isNotBlank()) formatDisplayDateIndonesian(form.nextRunDate) else "",
+                    placeholder = "Pilih tanggal jadwal",
+                    errorMessage = form.dateError,
+                    onClick = { isDatePickerOpen = true },
+                )
 
-                OutlinedTextField(
+                SaversDialogTextField(
+                    label = "Jam pengingat (WIB)",
                     value = form.remindTime,
                     onValueChange = onRemindTimeChange,
-                    label = { Text("Jam pengingat (HH:mm WIB)") },
-                    placeholder = { Text("08:00") },
-                    isError = form.remindTimeError != null,
-                    supportingText = form.remindTimeError?.let { { Text(it) } },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "08:00",
+                    errorMessage = form.remindTimeError,
                 )
 
                 if (form.isEditMode) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Rencana aktif", style = MaterialTheme.typography.bodyMedium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Rencana aktif", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         Switch(checked = form.isActive, onCheckedChange = onActiveChange)
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onSave, enabled = !state.isSaving) {
+            Button(
+                onClick = onSave,
+                enabled = !state.isSaving,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.height(46.dp),
+            ) {
                 if (state.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Text(if (form.isEditMode) "Simpan perubahan" else "Simpan")
+                    Text(if (form.isEditMode) "Simpan" else "Simpan rencana")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text("Batal") }
+            TextButton(onClick = onDismiss, enabled = !state.isSaving) {
+                Text("Batal", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         },
     )
 }
