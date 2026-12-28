@@ -38,10 +38,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -136,8 +138,7 @@ fun AuthScreenContainer(
                         content = formContent,
                     )
 
-                    Spacer(modifier = Modifier.weight(1f, fill = true))
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(22.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -162,6 +163,8 @@ fun AuthScreenContainer(
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.weight(1f, fill = true))
                 }
             }
         }
@@ -260,28 +263,42 @@ private fun AuthEditorialHeroBanner(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 28.dp)
                 .padding(bottom = bottomContentPadding),
-            verticalArrangement = Arrangement.Bottom,
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = "Savers",
                 style = MaterialTheme.typography.displayMedium.copy(
-                    fontSize = 34.sp,
-                    lineHeight = 38.sp,
+                    fontSize = 38.sp,
+                    lineHeight = 42.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1.0).sp,
+                    letterSpacing = (-1.1).sp,
+                    shadow = Shadow(
+                        color = DeepForestInk.copy(alpha = 0.42f),
+                        offset = Offset(0f, 4f),
+                        blurRadius = 14f,
+                    ),
                 ),
                 color = PureWhite,
+                textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Tabungan terencana, finansial lebih tenang.",
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    shadow = Shadow(
+                        color = DeepForestInk.copy(alpha = 0.36f),
+                        offset = Offset(0f, 2f),
+                        blurRadius = 10f,
+                    ),
                 ),
-                color = PureWhite.copy(alpha = 0.86f),
+                color = PureWhite.copy(alpha = 0.92f),
+                textAlign = TextAlign.Center,
             )
         }
     }

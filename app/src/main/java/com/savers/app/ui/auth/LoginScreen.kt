@@ -36,7 +36,7 @@ fun LoginScreen(
         footerActionLabel = "Daftar",
         onFooterActionClick = onNavigateToRegister,
         isActionEnabled = !uiState.isLoading,
-        heroHeight = 236.dp,
+        heroHeight = 312.dp,
         modifier = modifier,
     ) {
         AuthTextField(
