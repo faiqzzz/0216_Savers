@@ -60,10 +60,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.savers.app.data.repository.RecurringPlanItem
+import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversSearchBar
+import com.savers.app.ui.components.SaversTopBar
 import com.savers.app.ui.targets.RupiahInputVisualTransformation
 import com.savers.app.ui.targets.formatDisplayDateIndonesian
 import com.savers.app.ui.targets.localDateToUtcMillis
 import com.savers.app.ui.targets.utcMillisToLocalDate
+import com.savers.app.ui.theme.ForestEmerald
+import com.savers.app.ui.theme.PureWhite
 import com.savers.app.viewmodel.RecurringPlansUiState
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -124,17 +130,26 @@ fun RecurringPlansScreen(
                 .padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onBack) { Text("‹ Beranda") }
-                Text("Rencana Berkala", style = MaterialTheme.typography.titleLarge)
-                if (state.isPro) {
-                    Button(onClick = onOpenCreate) { Text("+ Rencana") }
-                } else {
-                    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(50)) {
-                        Text("PRO", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+            SaversTopBar(
+                title = "Rencana Berkala",
+                onBack = onBack,
+                trailing = {
+                    if (state.isPro) {
+                        SaversCircleIconButton(
+                            contentDescription = "Tambah rencana berkala",
+                            onClick = onOpenCreate,
+                            containerColor = ForestEmerald,
+                            contentColor = PureWhite,
+                        ) { tint ->
+                            PlusGlyphIcon(tint = tint, size = 18.dp)
+                        }
+                    } else {
+                        Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(50)) {
+                            Text("PRO", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+                        }
                     }
-                }
-            }
+                },
+            )
 
             if (!state.isPro) {
                 Card(

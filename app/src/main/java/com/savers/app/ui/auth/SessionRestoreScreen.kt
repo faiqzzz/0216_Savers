@@ -2,12 +2,14 @@ package com.savers.app.ui.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -16,7 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.savers.app.ui.components.SaversCard
 import com.savers.app.viewmodel.SessionRestoreUiState
 
 @Composable
@@ -26,7 +31,10 @@ fun SessionRestoreScreen(
     onGoToLogin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { inset ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -35,24 +43,50 @@ fun SessionRestoreScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Savers", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = "Savers",
+                style = MaterialTheme.typography.displayMedium.copy(
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.primary,
+            )
             if (state.isChecking) {
-                CircularProgressIndicator(modifier = Modifier.padding(top = 20.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                CircularProgressIndicator(
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    "Memeriksa sesi tersimpan...",
-                    modifier = Modifier.padding(top = 12.dp),
+                    text = "Memeriksa sesi tersimpan...",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else if (state.errorMessage != null) {
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(state.errorMessage, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("Coba lagi") }
-                        OutlinedButton(onClick = onGoToLogin, modifier = Modifier.fillMaxWidth()) { Text("Masuk dengan akun lain") }
+                Spacer(modifier = Modifier.height(24.dp))
+                SaversCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = state.errorMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Button(
+                            onClick = onRetry,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Text("Coba lagi")
+                        }
+                        OutlinedButton(
+                            onClick = onGoToLogin,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Text("Masuk dengan akun lain")
+                        }
                     }
                 }
             }

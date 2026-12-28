@@ -1,31 +1,70 @@
 package com.savers.app.ui.auth
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.savers.app.data.repository.DashboardBudgetSummary
+import androidx.compose.ui.unit.sp
+import com.savers.app.data.repository.DashboardSummary
 import com.savers.app.data.repository.PriorityTarget
 import com.savers.app.ui.budgets.formatIndonesianPeriod
+import com.savers.app.ui.components.ArrowDownLeftGlyphIcon
+import com.savers.app.ui.components.ArrowUpRightGlyphIcon
+import com.savers.app.ui.components.ChevronRightIcon
+import com.savers.app.ui.components.DocumentGlyphIcon
+import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.RefreshGlyphIcon
+import com.savers.app.ui.components.SaversAvatarCircle
+import com.savers.app.ui.components.SaversCard
+import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversErrorBanner
+import com.savers.app.ui.components.SaversFloatingBottomBar
+import com.savers.app.ui.components.SaversNavTab
+import com.savers.app.ui.components.botanicalHeroBrush
+import com.savers.app.ui.theme.DeepForestInk
+import com.savers.app.ui.theme.ForestEmerald
+import com.savers.app.ui.theme.MintPillSurface
+import com.savers.app.ui.theme.MintPillText
+import com.savers.app.ui.theme.PureWhite
+import com.savers.app.ui.theme.SubtleDigitInk
 import com.savers.app.viewmodel.DashboardUiState
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -47,57 +86,114 @@ fun DashboardScreen(
     onOpenReports: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
+    val onlineActionsEnabled = !state.isOfflineReadOnly
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(inset).verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            // Top bar: avatar kiri + aksi melingkar kanan
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Halo, ${state.user.name.substringBefore(' ')}", style = MaterialTheme.typography.headlineSmall)
-                    Text("Ringkasan keuanganmu", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Surface(
-                    color = if (state.user.role == "PRO") MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(50),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(state.user.role, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), style = MaterialTheme.typography.labelLarge)
+                    SaversAvatarCircle(
+                        name = state.user.name,
+                        isPro = state.user.role == "PRO",
+                        size = 44.dp,
+                        onClick = onOpenProfile,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = "Halo, ${state.user.name.substringBefore(' ')}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = if (state.user.role == "PRO") "Paket PRO" else "Paket STANDARD",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SaversCircleIconButton(
+                        contentDescription = "Laporan dan Arsip",
+                        onClick = onOpenReports,
+                    ) { tint ->
+                        DocumentGlyphIcon(tint = tint, size = 19.dp)
+                    }
+                    SaversCircleIconButton(
+                        contentDescription = "Muat ulang data",
+                        onClick = onRetry,
+                        enabled = !state.isLoading,
+                    ) { tint ->
+                        RefreshGlyphIcon(tint = tint, size = 19.dp)
+                    }
                 }
             }
 
             if (state.isLoading && state.summary == null) {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularProgressIndicator()
-                        Text("Memuat ringkasan...", style = MaterialTheme.typography.bodyMedium)
+                SaversCard(contentPadding = PaddingValues(32.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            strokeWidth = 2.5.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "Memuat ringkasan keuangan...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
 
             if (state.isOfflineReadOnly && state.summary != null) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                SaversCard(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    cornerRadius = 20.dp,
+                    contentPadding = PaddingValues(16.dp),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "Mode Offline — Baca Saja",
+                            text = "Mode Offline · Baca Saja",
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         state.cachedAtMillis?.let { ts ->
                             Text(
-                                "Snapshot terakhir: ${formatSnapshotWib(ts)}. Perubahan finansial memerlukan koneksi internet.",
+                                text = "Snapshot terakhir: ${formatSnapshotWib(ts)}. Perubahan finansial memerlukan koneksi internet.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
-                        OutlinedButton(onClick = onRetry, enabled = !state.isLoading) {
+                        OutlinedButton(
+                            onClick = onRetry,
+                            enabled = !state.isLoading,
+                            shape = RoundedCornerShape(50),
+                        ) {
                             Text("Muat ulang data terbaru")
                         }
                     }
@@ -105,188 +201,575 @@ fun DashboardScreen(
             }
 
             if (state.isOfflineEmpty) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Mode Offline — Belum Ada Data Tersimpan", style = MaterialTheme.typography.titleMedium)
+                SaversCard(contentPadding = PaddingValues(20.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            state.errorMessage ?: "Dashboard belum pernah dimuat saat online. Hubungkan internet lalu coba lagi.",
+                            text = "Mode Offline · Belum Ada Data Tersimpan",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = state.errorMessage
+                                ?: "Dashboard belum pernah dimuat saat online. Hubungkan internet lalu coba lagi.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(onClick = onRetry) { Text("Coba lagi") }
-                        OutlinedButton(onClick = onOpenReports) { Text("Buka Arsip Laporan Lokal") }
+                        Button(
+                            onClick = onRetry,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Coba lagi")
+                        }
+                        OutlinedButton(
+                            onClick = onOpenReports,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Buka Arsip Laporan Lokal")
+                        }
                     }
                 }
             } else {
                 state.errorMessage?.let { message ->
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(message, color = MaterialTheme.colorScheme.onErrorContainer)
-                            Button(onClick = onRetry) { Text("Coba lagi") }
-                        }
-                    }
+                    SaversErrorBanner(message = message, onRetry = onRetry)
                 }
             }
 
             state.summary?.let { summary ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+                // Hero Balance di tengah layar (fokus utama Dashboard)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp, bottom = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("TOTAL TABUNGAN TERKUMPUL", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f))
-                        Text(formatRupiah(summary.savingsTotal), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimary)
-                        Text("Setoran bulan ini ${formatRupiah(summary.monthlyDepositTotal)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary)
-                    }
-                }
-
-                val onlineActionsEnabled = !state.isOfflineReadOnly
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = onOpenTargets, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) { Text("Target tabungan") }
-                    OutlinedButton(onClick = onOpenTransactions, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) { Text("Transaksi") }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onOpenCategories, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) { Text("Kategori") }
-                    OutlinedButton(onClick = onOpenProfile, modifier = Modifier.weight(1f)) { Text("Profil") }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onOpenRecurringPlans, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) {
-                        Text(if (state.user.role == "PRO") "Rencana Berkala" else "Rencana (PRO)")
-                    }
-                    OutlinedButton(onClick = onOpenBudgets, enabled = onlineActionsEnabled, modifier = Modifier.weight(1f)) {
-                        Text(if (state.user.role == "PRO") "Anggaran" else "Anggaran (PRO)")
-                    }
-                }
-                OutlinedButton(onClick = onOpenReports, modifier = Modifier.fillMaxWidth()) {
-                    Text("Laporan & Arsip Lokal")
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MetricCard("Pemasukan bulan ini", summary.monthlyIncomeTotal, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                    MetricCard("Pengeluaran bulan ini", summary.monthlyExpenseTotal, MaterialTheme.colorScheme.error, Modifier.weight(1f))
-                }
-
-                Text("Target prioritas", style = MaterialTheme.typography.titleLarge)
-                val target = summary.priorityTarget
-                if (target == null) {
-                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Belum ada target aktif", style = MaterialTheme.typography.titleMedium)
-                            Text("Target tabungan aktif akan tampil di sini.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "Total tabungan",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    HeroRupiahText(rawAmount = summary.savingsTotal)
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MintPillSurface,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            ArrowUpRightGlyphIcon(tint = MintPillText, size = 14.dp)
+                            Text(
+                                text = "Setoran bulan ini ${formatRupiah(summary.monthlyDepositTotal)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MintPillText,
+                            )
                         }
                     }
-                } else {
-                    PriorityTargetCard(target)
                 }
 
-                if (state.user.role == "PRO") {
-                    Text("Ringkasan anggaran bulan ini", style = MaterialTheme.typography.titleLarge)
-                    val budgetSummary = summary.budgetSummary
-                    if (budgetSummary == null || budgetSummary.budgetCount == 0) {
-                        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Belum ada anggaran bulan ini", style = MaterialTheme.typography.titleMedium)
-                                Text("Atur batas pengeluaran kategori agar pemakaian bulan ini terpantau di sini.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                OutlinedButton(onClick = onOpenBudgets) { Text("Kelola Anggaran") }
+                // Baris aksi pil utama (Emerald + Deep Forest + Tombol '+' melingkar)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(
+                        onClick = onOpenTargets,
+                        enabled = onlineActionsEnabled,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ForestEmerald,
+                            contentColor = PureWhite,
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                    ) {
+                        ArrowUpRightGlyphIcon(tint = PureWhite, size = 15.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Target", style = MaterialTheme.typography.labelLarge)
+                    }
+
+                    Button(
+                        onClick = onOpenTransactions,
+                        enabled = onlineActionsEnabled,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DeepForestInk,
+                            contentColor = PureWhite,
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                    ) {
+                        ArrowDownLeftGlyphIcon(tint = PureWhite, size = 15.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Transaksi", style = MaterialTheme.typography.labelLarge)
+                    }
+
+                    SaversCircleIconButton(
+                        contentDescription = "Catat transaksi baru",
+                        onClick = onOpenTransactions,
+                        enabled = onlineActionsEnabled,
+                        size = 52.dp,
+                    ) { tint ->
+                        PlusGlyphIcon(tint = tint, size = 20.dp)
+                    }
+                }
+
+                // Kartu sorotan gradien botanikal emerald (satu-satunya kartu gradien di Dashboard)
+                MonthlyInsightGradientCard(
+                    summary = summary,
+                    isPro = state.user.role == "PRO",
+                    onlineActionsEnabled = onlineActionsEnabled,
+                    onOpenBudgets = onOpenBudgets,
+                    onOpenReports = onOpenReports,
+                )
+
+                // Target Prioritas
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Target prioritas",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        TextButton(
+                            onClick = onOpenTargets,
+                            enabled = onlineActionsEnabled,
+                        ) {
+                            Text("Lihat semua", color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+
+                    val target = summary.priorityTarget
+                    if (target == null) {
+                        SaversCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Belum ada target aktif", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = "Buat target tabungan pertama Anda agar progresnya tampil di sini.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     } else {
-                        ProBudgetSummaryCard(budgetSummary = budgetSummary, onOpenBudgets = onOpenBudgets)
-                    }
-                } else {
-                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Anggaran & analitik lanjutan", style = MaterialTheme.typography.titleMedium)
-                            Text("Fitur ini tersedia untuk paket PRO.", style = MaterialTheme.typography.bodyMedium)
-                        }
+                        PriorityTargetCard(target = target, onClick = onOpenTargets, enabled = onlineActionsEnabled)
                     }
                 }
-                Text("Data per ${summary.asOf} · ${summary.timezone}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
 
-@Composable
-private fun MetricCard(title: String, amount: String, tint: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(formatRupiah(amount), style = MaterialTheme.typography.titleMedium, color = tint)
-        }
-    }
-}
-
-@Composable
-private fun PriorityTargetCard(target: PriorityTarget) {
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(target.title, style = MaterialTheme.typography.titleMedium)
-            Text("${formatRupiah(target.currentAmount)} / ${formatRupiah(target.targetAmount)}", style = MaterialTheme.typography.bodyMedium)
-            LinearProgressIndicator(progress = { target.progressPercentage / 100f }, modifier = Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${target.progressPercentage.toInt()}%", style = MaterialTheme.typography.labelMedium)
-                Text("Tenggat ${target.deadline}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProBudgetSummaryCard(budgetSummary: DashboardBudgetSummary, onOpenBudgets: () -> Unit) {
-    val barColor = when {
-        budgetSummary.criticalCount > 0 -> MaterialTheme.colorScheme.error
-        budgetSummary.warningCount > 0 -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.primary
-    }
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    formatIndonesianPeriod(budgetSummary.periodMonth, budgetSummary.periodYear),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text("${budgetSummary.budgetCount} anggaran", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                "Terpakai ${formatRupiah(budgetSummary.totalSpent)} / ${formatRupiah(budgetSummary.totalLimit)}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            LinearProgressIndicator(
-                progress = { (budgetSummary.usagePercent / 100.0).toFloat().coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
-                color = barColor,
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${budgetSummary.usagePercent.toInt()}% terpakai", style = MaterialTheme.typography.labelMedium, color = barColor)
-                val alertNote = buildList {
-                    if (budgetSummary.criticalCount > 0) add("${budgetSummary.criticalCount} kritis")
-                    if (budgetSummary.warningCount > 0) add("${budgetSummary.warningCount} peringatan")
-                }.joinToString(" · ").ifEmpty { "Semua normal" }
-                Text(alertNote, style = MaterialTheme.typography.labelMedium, color = barColor)
-            }
-            budgetSummary.items.take(3).forEach { item ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.categoryName, style = MaterialTheme.typography.bodySmall)
+                // Menu fitur lanjutan dalam satu kartu putih rapi (tanpa deretan tombol seragam)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "${formatRupiah(item.spentAmount)} / ${formatRupiah(item.limitAmount)} (${item.usagePercent.toInt()}%)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = when (item.alertStatus) {
-                            "CRITICAL" -> MaterialTheme.colorScheme.error
-                            "WARNING" -> MaterialTheme.colorScheme.tertiary
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Kelola keuangan",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    SaversCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                        DashboardMenuRow(
+                            title = "Kategori Keuangan",
+                            subtitle = "Atur kategori tabungan, pemasukan, dan pengeluaran",
+                            badge = null,
+                            enabled = onlineActionsEnabled,
+                            onClick = onOpenCategories,
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                        DashboardMenuRow(
+                            title = "Rencana Setoran Berkala",
+                            subtitle = "Jadwal pengingat rutin menuju target tabungan",
+                            badge = if (state.user.role != "PRO") "PRO" else null,
+                            enabled = onlineActionsEnabled,
+                            onClick = onOpenRecurringPlans,
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                        DashboardMenuRow(
+                            title = "Anggaran Bulanan",
+                            subtitle = "Pantau batas pengeluaran tiap kategori",
+                            badge = if (state.user.role != "PRO") "PRO" else null,
+                            enabled = onlineActionsEnabled,
+                            onClick = onOpenBudgets,
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                        DashboardMenuRow(
+                            title = "Laporan & Arsip Lokal",
+                            subtitle = "Ekspor CSV atau PDF dan buka arsip offline",
+                            badge = null,
+                            enabled = true,
+                            onClick = onOpenReports,
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Data per ${summary.asOf} · ${summary.timezone}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
+        }
+
+        // Floating pill bottom navigation bar
+        SaversFloatingBottomBar(
+            selectedTab = SaversNavTab.DASHBOARD,
+            offlineReadOnly = state.isOfflineReadOnly,
+            onSelectTab = { tab ->
+                when (tab) {
+                    SaversNavTab.DASHBOARD -> Unit
+                    SaversNavTab.TARGETS -> onOpenTargets()
+                    SaversNavTab.TRANSACTIONS -> onOpenTransactions()
+                    SaversNavTab.PROFILE -> onOpenProfile()
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+@Composable
+private fun HeroRupiahText(rawAmount: String) {
+    val formatted = formatRupiah(rawAmount)
+    val prefix = if (formatted.startsWith("Rp")) "Rp" else ""
+    val body = formatted.removePrefix(prefix).trimStart()
+    val commaIndex = body.lastIndexOf(',')
+    val wholePart = if (commaIndex >= 0) body.substring(0, commaIndex) else body
+    val decimalPart = if (commaIndex >= 0) body.substring(commaIndex) else ""
+
+    Text(
+        text = buildAnnotatedString {
+            if (prefix.isNotEmpty()) {
+                withStyle(
+                    SpanStyle(
+                        color = SubtleDigitInk,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 26.sp,
+                    ),
+                ) {
+                    append("$prefix ")
+                }
+            }
+            withStyle(
+                SpanStyle(
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 38.sp,
+                ),
+            ) {
+                append(wholePart)
+            }
+            if (decimalPart.isNotEmpty()) {
+                withStyle(
+                    SpanStyle(
+                        color = SubtleDigitInk,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 28.sp,
+                    ),
+                ) {
+                    append(decimalPart)
+                }
+            }
+        },
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        letterSpacing = (-1.1).sp,
+    )
+}
+
+@Composable
+private fun MonthlyInsightGradientCard(
+    summary: DashboardSummary,
+    isPro: Boolean,
+    onlineActionsEnabled: Boolean,
+    onOpenBudgets: () -> Unit,
+    onOpenReports: () -> Unit,
+) {
+    val budgetSummary = if (isPro) summary.budgetSummary else null
+    val hasBudget = budgetSummary != null && budgetSummary.budgetCount > 0
+
+    val incomeVal = summary.monthlyIncomeTotal.toBigDecimalOrNull() ?: BigDecimal.ZERO
+    val expenseVal = summary.monthlyExpenseTotal.toBigDecimalOrNull() ?: BigDecimal.ZERO
+    val depositVal = summary.monthlyDepositTotal.toBigDecimalOrNull() ?: BigDecimal.ZERO
+    val maxFlow = maxOf(incomeVal, expenseVal, depositVal, BigDecimal.ONE)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(botanicalHeroBrush())
+            .padding(22.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = if (hasBudget) {
+                            "Pengeluaran ${formatIndonesianPeriod(budgetSummary!!.periodMonth, budgetSummary.periodYear)}"
+                        } else {
+                            "Pengeluaran bulan ini"
                         },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PureWhite.copy(alpha = 0.88f),
+                    )
+                    Text(
+                        text = if (hasBudget) {
+                            formatRupiah(budgetSummary!!.totalSpent)
+                        } else {
+                            formatRupiah(summary.monthlyExpenseTotal)
+                        },
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = PureWhite,
+                    )
+                }
+
+                Surface(
+                    onClick = if (isPro && onlineActionsEnabled) onOpenBudgets else onOpenReports,
+                    shape = RoundedCornerShape(50),
+                    color = PureWhite,
+                ) {
+                    Text(
+                        text = if (isPro) "Anggaran" else "Laporan",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DeepForestInk,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     )
                 }
             }
-            OutlinedButton(onClick = onOpenBudgets, modifier = Modifier.fillMaxWidth()) {
-                Text("Lihat semua anggaran")
+
+            // Visual batang perbandingan data nyata (Pemasukan, Pengeluaran, Setoran)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                val items = listOf(
+                    Triple("Masuk", incomeVal, false),
+                    Triple("Keluar", expenseVal, true),
+                    Triple("Setor", depositVal, false),
+                )
+                items.forEach { (label, value, highlight) ->
+                    val ratio = (value.toFloat() / maxFlow.toFloat()).coerceIn(0.18f, 1f)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height((44f * ratio).dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (highlight) DeepForestInk else PureWhite.copy(alpha = 0.34f),
+                                ),
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PureWhite.copy(alpha = 0.92f),
+                        )
+                    }
+                }
+            }
+
+            if (hasBudget) {
+                val progress = (budgetSummary!!.usagePercent / 100.0).toFloat().coerceIn(0f, 1f)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = DeepForestInk,
+                        trackColor = PureWhite.copy(alpha = 0.28f),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "${budgetSummary.usagePercent.toInt()}% dari ${formatRupiah(budgetSummary.totalLimit)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PureWhite.copy(alpha = 0.9f),
+                        )
+                        Text(
+                            text = "Sisa ${formatRupiah(budgetSummary.totalRemaining)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PureWhite.copy(alpha = 0.9f),
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Pemasukan ${formatRupiah(summary.monthlyIncomeTotal)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PureWhite.copy(alpha = 0.92f),
+                    )
+                    Text(
+                        text = "Bersih ${formatRupiah(summary.monthlyNetCashFlow)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PureWhite,
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun PriorityTargetCard(
+    target: PriorityTarget,
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    SaversCard(
+        modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = target.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MintPillSurface,
+                ) {
+                    Text(
+                        text = "${target.progressPercentage.toInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MintPillText,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            Text(
+                text = "${formatRupiah(target.currentAmount)} dari ${formatRupiah(target.targetAmount)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            LinearProgressIndicator(
+                progress = { (target.progressPercentage / 100f).coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Tenggat ${target.deadline}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = if (target.status == "ACTIVE") "Aktif" else target.status,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardMenuRow(
+    title: String,
+    subtitle: String,
+    badge: String?,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (badge != null) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)),
+                    ) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ChevronRightIcon(
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 0.8f else 0.35f),
+            size = 16.dp,
+        )
     }
 }
 

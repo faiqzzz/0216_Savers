@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.savers.app.ui.theme.SaversTheme
 import com.savers.app.viewmodel.LoginUiState
 
@@ -29,12 +30,13 @@ fun LoginScreen(
     val focusManager = LocalFocusManager.current
 
     AuthScreenContainer(
-        title = "Masuk ke Savers",
-        subtitle = "Rencanakan tabungan lebih terarah",
+        title = "Masuk ke akun Anda",
+        subtitle = "Pantau target tabungan dan arus kas bulanan dalam satu tempat.",
         footerPrompt = "Belum punya akun?",
         footerActionLabel = "Daftar",
         onFooterActionClick = onNavigateToRegister,
         isActionEnabled = !uiState.isLoading,
+        heroHeight = 236.dp,
         modifier = modifier,
     ) {
         AuthTextField(

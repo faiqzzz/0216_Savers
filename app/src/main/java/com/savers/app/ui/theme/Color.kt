@@ -2,33 +2,47 @@ package com.savers.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Token warna Savers selaras dengan docs/UI_UX_Design_Brief_Figcraft.md
-val DeepEmerald = Color(0xFF0F766E)
-val DeepEmeraldDark = Color(0xFF115E59)
-val EmeraldContainerLight = Color(0xFFCCFBF1)
-val EmeraldOnContainerLight = Color(0xFF064E3B)
-
-val MintSecondary = Color(0xFF10B981)
-val MintContainerLight = Color(0xFFD1FAE5)
-
-val WarmGoldPro = Color(0xFFD97706)
-val WarmGoldContainerLight = Color(0xFFFEF3C7)
-
-val CoralError = Color(0xFFDC2626)
-val CoralContainerLight = Color(0xFFFEE2E2)
-
-val SoftAlabaster = Color(0xFFF7F9F8)
+// Palet Botanical Emerald Fintech Savers (terinspirasi referensi editorial hijau emerald & putih bersih)
+val CanvasSageWhite = Color(0xFFF3F6F1)
 val PureWhite = Color(0xFFFFFFFF)
-val BorderSlate = Color(0xFFE2E8F0)
-val TextPrimaryLight = Color(0xFF0F172A)
-val TextSecondaryLight = Color(0xFF64748B)
+val SurfaceMutedSage = Color(0xFFE9EFE6)
+val HairlineSage = Color(0xFFE2E9DF)
 
-// Variasi Dark Mode
-val DarkBackground = Color(0xFF0B1312)
-val DarkSurface = Color(0xFF13201E)
-val DarkPrimary = Color(0xFF5EEAD4)
-val DarkOnPrimary = Color(0xFF042F2E)
-val DarkPrimaryContainer = Color(0xFF115E59)
-val DarkBorder = Color(0xFF283A37)
-val TextPrimaryDark = Color(0xFFF1F5F9)
-val TextSecondaryDark = Color(0xFF94A3B8)
+val ForestEmerald = Color(0xFF2A7D3E)
+val ForestEmeraldDark = Color(0xFF1F612F)
+val MintPillSurface = Color(0xFFE0F1DB)
+val MintPillText = Color(0xFF1B572A)
+
+val DeepForestInk = Color(0xFF0E2417)
+val MutedSageInk = Color(0xFF5D6D63)
+val SubtleDigitInk = Color(0xFF7B8980)
+
+// Gradien hero botanikal (hanya untuk 1 kartu sorotan per layar)
+val BotanicalGradientStart = Color(0xFFAED889)
+val BotanicalGradientMid = Color(0xFF5BA85D)
+val BotanicalGradientEnd = Color(0xFF247039)
+
+val BotanicalSoftStart = Color(0xFFCBE7AD)
+val BotanicalSoftEnd = Color(0xFF83C075)
+
+val WarmGoldPro = Color(0xFFC47F17)
+val WarmGoldContainerLight = Color(0xFFFEF4E2)
+val WarmGoldOnContainerLight = Color(0xFF6B4206)
+
+val CoralError = Color(0xFFC9372C)
+val CoralContainerLight = Color(0xFFFDECEB)
+val CoralOnContainerLight = Color(0xFF7F1D1D)
+
+// Variasi Dark Mode (kontras tinggi & konsisten)
+val DarkBackground = Color(0xFF0A120E)
+val DarkSurface = Color(0xFF132019)
+val DarkSurfaceVariant = Color(0xFF1C2C23)
+val DarkPrimary = Color(0xFF6AD485)
+val DarkOnPrimary = Color(0xFF06210E)
+val DarkPrimaryContainer = Color(0xFF184725)
+val DarkOnPrimaryContainer = Color(0xFFD5F5DC)
+val DarkBorder = Color(0xFF263B2F)
+val TextPrimaryDark = Color(0xFFF1F6F2)
+val TextSecondaryDark = Color(0xFF9FB0A5)
+val DarkErrorContainer = Color(0xFF4C1815)
+val DarkOnErrorContainer = Color(0xFFFFDAD6)

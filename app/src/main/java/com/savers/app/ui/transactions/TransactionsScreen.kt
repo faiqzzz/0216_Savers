@@ -1,25 +1,27 @@
 package com.savers.app.ui.transactions
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,7 +30,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,10 +40,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.repository.TransactionItem
+import com.savers.app.ui.components.ArrowDownLeftGlyphIcon
+import com.savers.app.ui.components.ArrowUpRightGlyphIcon
+import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.SaversCard
+import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversEmptyStateCard
+import com.savers.app.ui.components.SaversErrorBanner
+import com.savers.app.ui.components.SaversFilterPill
+import com.savers.app.ui.components.SaversFloatingBottomBar
+import com.savers.app.ui.components.SaversNavTab
+import com.savers.app.ui.components.SaversSearchBar
+import com.savers.app.ui.components.SaversTopBar
+import com.savers.app.ui.components.TargetGlyphIcon
 import com.savers.app.ui.targets.RupiahInputVisualTransformation
+import com.savers.app.ui.theme.ForestEmerald
+import com.savers.app.ui.theme.MintPillSurface
+import com.savers.app.ui.theme.MintPillText
+import com.savers.app.ui.theme.PureWhite
 import com.savers.app.viewmodel.TransactionsUiState
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -70,63 +90,98 @@ fun TransactionsScreen(
     onRequestDelete: (TransactionItem) -> Unit,
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
+    onNavigateTab: (SaversNavTab) -> Unit = { tab -> if (tab == SaversNavTab.DASHBOARD) onBack() },
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(inset).padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(top = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onBack) { Text("‹ Beranda") }
-                Text("Transaksi", style = MaterialTheme.typography.titleLarge)
-                Button(onClick = onOpenCreate) { Text("+ Catat") }
-            }
-            OutlinedTextField(
+            SaversTopBar(
+                title = "Transaksi",
+                onBack = onBack,
+                trailing = {
+                    SaversCircleIconButton(
+                        contentDescription = "Catat transaksi baru",
+                        onClick = onOpenCreate,
+                        containerColor = ForestEmerald,
+                        contentColor = PureWhite,
+                    ) { tint ->
+                        PlusGlyphIcon(tint = tint, size = 18.dp)
+                    }
+                },
+            )
+
+            SaversSearchBar(
                 value = state.query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Cari catatan") },
-                trailingIcon = if (state.query.isNotEmpty()) {
-                    { TextButton(onClick = { onQueryChange("") }) { Text("✕") } }
-                } else {
-                    null
-                },
-                singleLine = true,
+                placeholder = "Cari catatan transaksi",
             )
+
             if (state.isLoading && state.transactions.isNotEmpty()) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(50)),
+                )
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = state.typeFilter == null, onClick = { onTypeFilterChange(null) }, label = { Text("Semua") })
-                FilterChip(selected = state.typeFilter == "DEPOSIT", onClick = { onTypeFilterChange("DEPOSIT") }, label = { Text("Setoran") })
-                FilterChip(selected = state.typeFilter == "INCOME", onClick = { onTypeFilterChange("INCOME") }, label = { Text("Pemasukan") })
-                FilterChip(selected = state.typeFilter == "EXPENSE", onClick = { onTypeFilterChange("EXPENSE") }, label = { Text("Pengeluaran") })
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SaversFilterPill("Semua", state.typeFilter == null, { onTypeFilterChange(null) })
+                SaversFilterPill("Setoran", state.typeFilter == "DEPOSIT", { onTypeFilterChange("DEPOSIT") })
+                SaversFilterPill("Pemasukan", state.typeFilter == "INCOME", { onTypeFilterChange("INCOME") })
+                SaversFilterPill("Pengeluaran", state.typeFilter == "EXPENSE", { onTypeFilterChange("EXPENSE") })
             }
+
             state.errorMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(message, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
-                        TextButton(onClick = onRefresh) { Text("Ulangi") }
-                    }
-                }
+                SaversErrorBanner(message = message, onRetry = onRefresh)
             }
+
             if (state.isLoading && state.transactions.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = 100.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
             } else if (state.transactions.isEmpty() && state.errorMessage == null) {
-                Card(Modifier.fillMaxWidth().weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Belum ada transaksi", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Catat setoran target, pemasukan, atau pengeluaran pertamamu.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(onClick = onOpenCreate, modifier = Modifier.padding(top = 16.dp)) { Text("Catat transaksi") }
-                    }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = 100.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    SaversEmptyStateCard(
+                        title = "Belum ada transaksi",
+                        description = "Catat setoran target, pemasukan, atau pengeluaran pertama Anda.",
+                        actionLabel = "Catat transaksi",
+                        onAction = onOpenCreate,
+                    )
                 }
             } else {
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 2.dp, bottom = 112.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     items(state.transactions, key = { it.id }) { item ->
                         TransactionCard(
                             item = item,
@@ -137,6 +192,12 @@ fun TransactionsScreen(
                 }
             }
         }
+
+        SaversFloatingBottomBar(
+            selectedTab = SaversNavTab.TRANSACTIONS,
+            onSelectTab = onNavigateTab,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 
     if (state.isFormDialogVisible) {
@@ -191,38 +252,84 @@ fun TransactionsScreen(
 
 @Composable
 private fun TransactionCard(item: TransactionItem, onEdit: () -> Unit, onDelete: () -> Unit) {
-    val amountColor = when (item.type) {
-        "DEPOSIT" -> MaterialTheme.colorScheme.primary
-        "INCOME" -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.error
-    }
-    val prefix = when (item.type) {
-        "EXPENSE" -> "-"
-        else -> "+"
-    }
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(50)) {
-                    Text(item.type.toUiType(), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
+    val isPositive = item.type != "EXPENSE"
+    val amountColor = if (isPositive) ForestEmerald else MaterialTheme.colorScheme.onSurface
+    val prefix = if (isPositive) "+" else "-"
+    val iconBg = if (isPositive) MintPillSurface else MaterialTheme.colorScheme.surfaceVariant
+    val iconTint = if (isPositive) MintPillText else MaterialTheme.colorScheme.onSurfaceVariant
+
+    SaversCard(
+        cornerRadius = 22.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(iconBg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when (item.type) {
+                        "DEPOSIT" -> TargetGlyphIcon(tint = iconTint, size = 18.dp)
+                        "INCOME" -> ArrowDownLeftGlyphIcon(tint = iconTint, size = 16.dp)
+                        else -> ArrowUpRightGlyphIcon(tint = iconTint, size = 16.dp)
+                    }
                 }
-                Text("$prefix${formatRupiah(item.amount)}", style = MaterialTheme.typography.titleMedium, color = amountColor)
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = item.note?.takeIf { it.isNotBlank() } ?: item.categoryName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    val subtitle = buildList {
+                        add(item.categoryName)
+                        item.targetTitle?.let { add(it) }
+                    }.joinToString(" · ")
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Text(
+                    text = "$prefix${formatRupiah(item.amount)}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = amountColor,
+                )
             }
-            Text(item.categoryName, style = MaterialTheme.typography.bodyMedium)
-            item.targetTitle?.let { targetTitle ->
-                Text("Target: $targetTitle", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            }
-            item.note?.takeIf { it.isNotBlank() }?.let { note ->
-                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(formatTimestampJakarta(item.transactionDate), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "${item.type.toUiType()} · ${formatTimestampJakarta(item.transactionDate)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Row {
-                    TextButton(onClick = onEdit) { Text("Edit") }
+                    TextButton(onClick = onEdit) {
+                        Text("Edit", style = MaterialTheme.typography.labelMedium)
+                    }
                     TextButton(
                         onClick = onDelete,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text("Hapus") }
+                    ) {
+                        Text("Hapus", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }

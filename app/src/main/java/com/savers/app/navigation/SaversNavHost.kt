@@ -20,6 +20,7 @@ import com.savers.app.ui.auth.RegisterScreen
 import com.savers.app.ui.auth.SessionRestoreScreen
 import com.savers.app.ui.budgets.BudgetsScreen
 import com.savers.app.ui.categories.CategoriesScreen
+import com.savers.app.ui.components.SaversNavTab
 import com.savers.app.ui.initial.InitialFoundationScreen
 import com.savers.app.ui.profile.ProfileScreen
 import com.savers.app.ui.recurring.RecurringPlansScreen
@@ -47,6 +48,25 @@ fun SaversNavHost(appContainer: AppContainer) {
     val authenticatedUser by appContainer.sessionManager.currentUser.collectAsStateWithLifecycle()
     val sessionNotice by appContainer.sessionManager.sessionNotice.collectAsStateWithLifecycle()
     var hasVisitedDashboard by remember { mutableStateOf(false) }
+
+    val navigateToMainTab: (SaversNavTab) -> Unit = { tab ->
+        val route = when (tab) {
+            SaversNavTab.DASHBOARD -> AppRoute.DASHBOARD
+            SaversNavTab.TARGETS -> AppRoute.TARGETS
+            SaversNavTab.TRANSACTIONS -> AppRoute.TRANSACTIONS
+            SaversNavTab.PROFILE -> AppRoute.PROFILE
+        }
+        if (route == AppRoute.DASHBOARD) {
+            if (!navController.popBackStack(route = AppRoute.DASHBOARD, inclusive = false)) {
+                navController.navigate(AppRoute.DASHBOARD) { launchSingleTop = true }
+            }
+        } else {
+            navController.navigate(route) {
+                popUpTo(AppRoute.DASHBOARD) { saveState = false }
+                launchSingleTop = true
+            }
+        }
+    }
 
     LaunchedEffect(authenticatedUser, currentRoute) {
         val publicRoutes = setOf(AppRoute.SESSION_RESTORE, AppRoute.LOGIN, AppRoute.REGISTER, AppRoute.INITIAL)
@@ -229,6 +249,7 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onAddCustomField = vm::onAddCustomField,
                     onRemoveCustomField = vm::onRemoveCustomField,
                     onSaveTarget = vm::onSaveTarget,
+                    onNavigateTab = navigateToMainTab,
                 )
             }
         }
@@ -256,6 +277,7 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onRequestDelete = vm::onRequestDelete,
                     onDismissDelete = vm::onDismissDelete,
                     onConfirmDelete = vm::onConfirmDelete,
+                    onNavigateTab = navigateToMainTab,
                 )
             }
         }
@@ -313,6 +335,7 @@ fun SaversNavHost(appContainer: AppContainer) {
                     onRequestLogout = vm::onRequestLogout,
                     onDismissLogout = vm::onDismissLogout,
                     onConfirmLogout = vm::onConfirmLogout,
+                    onNavigateTab = navigateToMainTab,
                 )
             }
         }

@@ -50,7 +50,14 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.repository.MonthlyBudgetItem
+import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversFilterPill
+import com.savers.app.ui.components.SaversSearchBar
+import com.savers.app.ui.components.SaversTopBar
 import com.savers.app.ui.targets.RupiahInputVisualTransformation
+import com.savers.app.ui.theme.ForestEmerald
+import com.savers.app.ui.theme.PureWhite
 import com.savers.app.viewmodel.BudgetsUiState
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -106,17 +113,26 @@ fun BudgetsScreen(
                 .padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onBack) { Text("‹ Beranda") }
-                Text("Anggaran Bulanan", style = MaterialTheme.typography.titleLarge)
-                if (state.isPro) {
-                    Button(onClick = onOpenCreate) { Text("+ Anggaran") }
-                } else {
-                    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(50)) {
-                        Text("PRO", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+            SaversTopBar(
+                title = "Anggaran Bulanan",
+                onBack = onBack,
+                trailing = {
+                    if (state.isPro) {
+                        SaversCircleIconButton(
+                            contentDescription = "Tambah anggaran",
+                            onClick = onOpenCreate,
+                            containerColor = ForestEmerald,
+                            contentColor = PureWhite,
+                        ) { tint ->
+                            PlusGlyphIcon(tint = tint, size = 18.dp)
+                        }
+                    } else {
+                        Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(50)) {
+                            Text("PRO", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+                        }
                     }
-                }
-            }
+                },
+            )
 
             if (!state.isPro) {
                 Card(
@@ -143,21 +159,14 @@ fun BudgetsScreen(
                 return@Column
             }
 
-            OutlinedTextField(
+            SaversSearchBar(
                 value = state.query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Cari kategori anggaran") },
-                trailingIcon = if (state.query.isNotEmpty()) {
-                    { TextButton(onClick = { onQueryChange("") }) { Text("✕") } }
-                } else {
-                    null
-                },
-                singleLine = true,
+                placeholder = "Cari kategori anggaran",
             )
 
             if (state.isLoading && state.budgets.isNotEmpty()) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)))
             }
 
             Row(
@@ -165,16 +174,8 @@ fun BudgetsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(
-                    selected = state.filterByCurrentPeriod,
-                    onClick = { onTogglePeriodFilter(true) },
-                    label = { Text("Per periode") },
-                )
-                FilterChip(
-                    selected = !state.filterByCurrentPeriod,
-                    onClick = { onTogglePeriodFilter(false) },
-                    label = { Text("Semua") },
-                )
+                SaversFilterPill("Per periode", state.filterByCurrentPeriod, { onTogglePeriodFilter(true) })
+                SaversFilterPill("Semua", !state.filterByCurrentPeriod, { onTogglePeriodFilter(false) })
                 if (state.filterByCurrentPeriod) {
                     Row(
                         modifier = Modifier.weight(1f),

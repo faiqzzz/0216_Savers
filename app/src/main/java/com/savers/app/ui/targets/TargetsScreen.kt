@@ -1,14 +1,18 @@
 package com.savers.app.ui.targets
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -18,8 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -31,7 +33,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,9 +45,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.repository.SavingTarget
+import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.SaversCard
+import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversEmptyStateCard
+import com.savers.app.ui.components.SaversErrorBanner
+import com.savers.app.ui.components.SaversFilterPill
+import com.savers.app.ui.components.SaversFloatingBottomBar
+import com.savers.app.ui.components.SaversNavTab
+import com.savers.app.ui.components.SaversSearchBar
+import com.savers.app.ui.components.SaversTopBar
+import com.savers.app.ui.theme.ForestEmerald
+import com.savers.app.ui.theme.MintPillSurface
+import com.savers.app.ui.theme.MintPillText
+import com.savers.app.ui.theme.PureWhite
 import com.savers.app.viewmodel.TargetCustomFieldPresets
 import com.savers.app.viewmodel.TargetsUiState
 import java.math.BigDecimal
@@ -79,56 +96,98 @@ fun TargetsScreen(
     onAddCustomField: () -> Unit,
     onRemoveCustomField: (String) -> Unit,
     onSaveTarget: () -> Unit,
+    onNavigateTab: (SaversNavTab) -> Unit = { tab -> if (tab == SaversNavTab.DASHBOARD) onBack() },
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(modifier = modifier.fillMaxSize(), containerColor = MaterialTheme.colorScheme.background) { inset ->
-        Column(Modifier.fillMaxSize().padding(inset).padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onBack) { Text("‹ Beranda") }
-                Text("Target tabungan", style = MaterialTheme.typography.titleLarge)
-                Button(onClick = onOpenCreate) { Text("+ Target") }
-            }
-            OutlinedTextField(
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(top = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SaversTopBar(
+                title = "Target tabungan",
+                onBack = onBack,
+                trailing = {
+                    SaversCircleIconButton(
+                        contentDescription = "Buat target baru",
+                        onClick = onOpenCreate,
+                        containerColor = ForestEmerald,
+                        contentColor = PureWhite,
+                    ) { tint ->
+                        PlusGlyphIcon(tint = tint, size = 18.dp)
+                    }
+                },
+            )
+
+            SaversSearchBar(
                 value = state.query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Cari target") },
-                trailingIcon = if (state.query.isNotEmpty()) {
-                    { TextButton(onClick = { onQueryChange("") }) { Text("✕") } }
-                } else {
-                    null
-                },
-                singleLine = true,
+                placeholder = "Cari target tabungan",
             )
+
             if (state.isLoading && state.targets.isNotEmpty()) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(50)),
+                )
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = state.statusFilter == null, onClick = { onStatusFilterChange(null) }, label = { Text("Semua") })
-                FilterChip(selected = state.statusFilter == "ACTIVE", onClick = { onStatusFilterChange("ACTIVE") }, label = { Text("Aktif") })
-                FilterChip(selected = state.statusFilter == "COMPLETED", onClick = { onStatusFilterChange("COMPLETED") }, label = { Text("Selesai") })
-                FilterChip(selected = state.statusFilter == "PAUSED", onClick = { onStatusFilterChange("PAUSED") }, label = { Text("Dijeda") })
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SaversFilterPill("Semua", state.statusFilter == null, { onStatusFilterChange(null) })
+                SaversFilterPill("Aktif", state.statusFilter == "ACTIVE", { onStatusFilterChange("ACTIVE") })
+                SaversFilterPill("Selesai", state.statusFilter == "COMPLETED", { onStatusFilterChange("COMPLETED") })
+                SaversFilterPill("Dijeda", state.statusFilter == "PAUSED", { onStatusFilterChange("PAUSED") })
             }
+
             state.errorMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(message, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
-                        TextButton(onClick = onRefresh) { Text("Ulangi") }
-                    }
-                }
+                SaversErrorBanner(message = message, onRetry = onRefresh)
             }
+
             if (state.isLoading && state.targets.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = 100.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
             } else if (state.targets.isEmpty() && state.errorMessage == null) {
-                Card(Modifier.fillMaxWidth().weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Belum ada target tabungan", style = MaterialTheme.typography.titleMedium)
-                        Text("Buat target pertama untuk mulai merencanakan tabungan.", modifier = Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = onOpenCreate, modifier = Modifier.padding(top = 16.dp)) { Text("Buat target") }
-                    }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = 100.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    SaversEmptyStateCard(
+                        title = "Belum ada target tabungan",
+                        description = "Buat target pertama Anda untuk mulai merencanakan tabungan secara terukur.",
+                        actionLabel = "Buat target",
+                        onAction = onOpenCreate,
+                    )
                 }
             } else {
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 2.dp, bottom = 112.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     items(state.targets, key = { it.id }) { target ->
                         TargetCard(
                             target = target,
@@ -139,6 +198,12 @@ fun TargetsScreen(
                 }
             }
         }
+
+        SaversFloatingBottomBar(
+            selectedTab = SaversNavTab.TARGETS,
+            onSelectTab = onNavigateTab,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
     if (state.isCreateDialogVisible) {
         TargetFormDialog(
@@ -200,38 +265,105 @@ fun TargetsScreen(
 
 @Composable
 private fun TargetCard(target: SavingTarget, onEdit: () -> Unit, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(target.title, style = MaterialTheme.typography.titleMedium)
-                    Text(target.categoryName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SaversCard(
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(18.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = target.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = target.categoryName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Surface(color = if (target.status == "ACTIVE") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(50)) {
-                    Text(target.status.toUiStatus(), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+                Surface(
+                    color = if (target.status == "ACTIVE") MintPillSurface else MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(50),
+                ) {
+                    Text(
+                        text = target.status.toUiStatus(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (target.status == "ACTIVE") MintPillText else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    )
                 }
             }
-            Text("${formatRupiah(target.currentAmount)} dari ${formatRupiah(target.targetAmount)}", style = MaterialTheme.typography.bodyMedium)
-            LinearProgressIndicator(progress = { target.progressPercentage / 100f }, modifier = Modifier.fillMaxWidth())
+
+            Text(
+                text = "${formatRupiah(target.currentAmount)} dari ${formatRupiah(target.targetAmount)}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            LinearProgressIndicator(
+                progress = { (target.progressPercentage / 100f).coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${target.progressPercentage.toInt()}% · Sisa ${formatRupiah(target.remainingAmount)}", style = MaterialTheme.typography.labelSmall)
-                Text("Tenggat ${formatDisplayDateIndonesian(target.deadline)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = "${target.progressPercentage.toInt()}% · Sisa ${formatRupiah(target.remainingAmount)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "Tenggat ${formatDisplayDateIndonesian(target.deadline)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+
             if (target.customFields.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     target.customFields.forEach { (key, value) ->
-                        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp)) {
-                            Text("$key: $value", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(50),
+                        ) {
+                            Text(
+                                text = "$key: $value",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
             }
+
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onEdit) { Text("Edit") }
+                TextButton(onClick = onEdit) {
+                    Text("Edit", style = MaterialTheme.typography.labelMedium)
+                }
                 TextButton(
                     onClick = onDelete,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("Hapus") }
+                ) {
+                    Text("Hapus", style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }

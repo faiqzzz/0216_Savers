@@ -50,6 +50,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.local.LocalReportFile
+import com.savers.app.ui.components.SaversCard
+import com.savers.app.ui.components.SaversFilterPill
+import com.savers.app.ui.components.SaversTopBar
 import com.savers.app.ui.targets.formatDisplayDateIndonesian
 import com.savers.app.ui.targets.localDateToUtcMillis
 import com.savers.app.ui.targets.utcMillisToLocalDate
@@ -96,21 +99,27 @@ fun ReportsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = onBack) { Text("‹ Beranda") }
-                    Text("Laporan & Arsip", style = MaterialTheme.typography.titleLarge)
-                    Surface(
-                        color = if (state.isPro) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(50),
-                    ) {
-                        Text(state.user.role, Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
-                    }
-                }
+                SaversTopBar(
+                    title = "Laporan & Arsip",
+                    onBack = onBack,
+                    trailing = {
+                        Surface(
+                            color = if (state.isPro) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(50),
+                        ) {
+                            Text(
+                                text = state.user.role,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    },
+                )
             }
 
             item {
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SaversCard {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Ekspor Laporan Baru", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Snapshot laporan disimpan permanen di penyimpanan privat perangkat dan tidak berubah bila transaksi di server diubah.",
@@ -132,17 +141,11 @@ fun ReportsScreen(
                         }
 
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            FilterChip(
-                                selected = state.selectedFormat == "csv",
-                                onClick = { onFormatSelected("csv") },
-                                enabled = !state.isExporting,
-                                label = { Text("CSV") },
-                            )
-                            FilterChip(
-                                selected = state.selectedFormat == "pdf",
-                                onClick = { onFormatSelected("pdf") },
-                                enabled = !state.isExporting,
-                                label = { Text(if (state.isPro) "PDF" else "PDF (PRO)") },
+                            SaversFilterPill("CSV", state.selectedFormat == "csv", { if (!state.isExporting) onFormatSelected("csv") })
+                            SaversFilterPill(
+                                if (state.isPro) "PDF" else "PDF (PRO)",
+                                state.selectedFormat == "pdf",
+                                { if (!state.isExporting) onFormatSelected("pdf") },
                             )
                         }
 

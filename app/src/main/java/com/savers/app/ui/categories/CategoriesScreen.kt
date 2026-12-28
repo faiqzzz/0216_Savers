@@ -48,6 +48,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.repository.CategoryItem
+import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversEmptyStateCard
+import com.savers.app.ui.components.SaversErrorBanner
+import com.savers.app.ui.components.SaversFilterPill
+import com.savers.app.ui.components.SaversSearchBar
+import com.savers.app.ui.components.SaversTopBar
+import com.savers.app.ui.theme.ForestEmerald
+import com.savers.app.ui.theme.PureWhite
 import com.savers.app.viewmodel.CategoriesUiState
 
 @Composable
@@ -90,39 +99,36 @@ fun CategoriesScreen(
                 .padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onBack) { Text("‹ Beranda") }
-                Text("Kategori", style = MaterialTheme.typography.titleLarge)
-                Button(onClick = onOpenCreate) { Text("+ Kategori") }
-            }
-            OutlinedTextField(
+            SaversTopBar(
+                title = "Kategori",
+                onBack = onBack,
+                trailing = {
+                    SaversCircleIconButton(
+                        contentDescription = "Tambah kategori",
+                        onClick = onOpenCreate,
+                        containerColor = ForestEmerald,
+                        contentColor = PureWhite,
+                    ) { tint ->
+                        PlusGlyphIcon(tint = tint, size = 18.dp)
+                    }
+                },
+            )
+            SaversSearchBar(
                 value = state.query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Cari kategori") },
-                trailingIcon = if (state.query.isNotEmpty()) {
-                    { TextButton(onClick = { onQueryChange("") }) { Text("✕") } }
-                } else {
-                    null
-                },
-                singleLine = true,
+                placeholder = "Cari kategori",
             )
             if (state.isLoading && state.categories.isNotEmpty()) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)))
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = state.typeFilter == null, onClick = { onTypeFilterChange(null) }, label = { Text("Semua") })
-                FilterChip(selected = state.typeFilter == "SAVING", onClick = { onTypeFilterChange("SAVING") }, label = { Text("Tabungan") })
-                FilterChip(selected = state.typeFilter == "INCOME", onClick = { onTypeFilterChange("INCOME") }, label = { Text("Pemasukan") })
-                FilterChip(selected = state.typeFilter == "EXPENSE", onClick = { onTypeFilterChange("EXPENSE") }, label = { Text("Pengeluaran") })
+                SaversFilterPill("Semua", state.typeFilter == null, { onTypeFilterChange(null) })
+                SaversFilterPill("Tabungan", state.typeFilter == "SAVING", { onTypeFilterChange("SAVING") })
+                SaversFilterPill("Pemasukan", state.typeFilter == "INCOME", { onTypeFilterChange("INCOME") })
+                SaversFilterPill("Pengeluaran", state.typeFilter == "EXPENSE", { onTypeFilterChange("EXPENSE") })
             }
             state.errorMessage?.let { message ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(message, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
-                        TextButton(onClick = onRefresh) { Text("Ulangi") }
-                    }
-                }
+                SaversErrorBanner(message = message, onRetry = onRefresh)
             }
             if (state.isLoading && state.categories.isEmpty()) {
                 Box(

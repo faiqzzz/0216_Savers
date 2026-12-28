@@ -39,12 +39,13 @@ fun RegisterScreen(
     val focusManager = LocalFocusManager.current
 
     AuthScreenContainer(
-        title = "Buat Akun Savers",
-        subtitle = "Mulai rencanakan target tabungan dan catat keuangan Anda",
+        title = "Buat akun baru",
+        subtitle = "Mulai rencanakan target tabungan dan catat keuangan Anda.",
         footerPrompt = "Sudah punya akun?",
         footerActionLabel = "Masuk",
         onFooterActionClick = onNavigateToLogin,
         isActionEnabled = !uiState.isLoading,
+        heroHeight = 176.dp,
         modifier = modifier,
     ) {
         AuthTextField(
