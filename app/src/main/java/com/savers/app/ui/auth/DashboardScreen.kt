@@ -31,6 +31,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -504,6 +508,21 @@ private fun MonthlyInsightGradientCard(
     val depositVal = summary.monthlyDepositTotal.toBigDecimalOrNull() ?: BigDecimal.ZERO
     val maxFlow = maxOf(incomeVal, expenseVal, depositVal, BigDecimal.ONE)
 
+    // Tab interaktif pada kartu hijau: 0 = Masuk, 1 = Keluar (default), 2 = Setor
+    var selectedFlowIndex by remember { mutableStateOf(1) }
+
+    val activeTitle = when {
+        selectedFlowIndex == 0 -> "Pemasukan bulan ini"
+        selectedFlowIndex == 2 -> "Setoran bulan ini"
+        activeBudget != null -> "Pengeluaran ${formatIndonesianPeriod(activeBudget.periodMonth, activeBudget.periodYear)}"
+        else -> "Pengeluaran bulan ini"
+    }
+    val activeAmount = when (selectedFlowIndex) {
+        0 -> formatRupiah(summary.monthlyIncomeTotal)
+        2 -> formatRupiah(summary.monthlyDepositTotal)
+        else -> if (activeBudget != null) formatRupiah(activeBudget.totalSpent) else formatRupiah(summary.monthlyExpenseTotal)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -519,20 +538,12 @@ private fun MonthlyInsightGradientCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = if (activeBudget != null) {
-                            "Pengeluaran ${formatIndonesianPeriod(activeBudget.periodMonth, activeBudget.periodYear)}"
-                        } else {
-                            "Pengeluaran bulan ini"
-                        },
+                        text = activeTitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = PureWhite.copy(alpha = 0.88f),
                     )
                     Text(
-                        text = if (activeBudget != null) {
-                            formatRupiah(activeBudget.totalSpent)
-                        } else {
-                            formatRupiah(summary.monthlyExpenseTotal)
-                        },
+                        text = activeAmount,
                         style = MaterialTheme.typography.headlineMedium,
                         color = PureWhite,
                     )
@@ -553,40 +564,50 @@ private fun MonthlyInsightGradientCard(
                 }
             }
 
-            // Visual batang perbandingan data nyata (Pemasukan, Pengeluaran, Setoran)
+            // Visual batang interaktif data nyata: tap Masuk / Keluar / Setor untuk melihat nominalnya
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(68.dp),
+                    .height(72.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 val items = listOf(
-                    Triple("Masuk", incomeVal, false),
-                    Triple("Keluar", expenseVal, true),
-                    Triple("Setor", depositVal, false),
+                    "Masuk" to incomeVal,
+                    "Keluar" to expenseVal,
+                    "Setor" to depositVal,
                 )
-                items.forEach { (label, value, highlight) ->
-                    val ratio = (value.toFloat() / maxFlow.toFloat()).coerceIn(0.18f, 1f)
+                items.forEachIndexed { index, (label, value) ->
+                    val isSelected = index == selectedFlowIndex
+                    val ratio = if (value > BigDecimal.ZERO) {
+                        (value.toFloat() / maxFlow.toFloat()).coerceIn(0.28f, 1f)
+                    } else {
+                        0.16f
+                    }
                     Column(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Tab) { selectedFlowIndex = index }
+                            .padding(vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom,
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height((44f * ratio).dp)
+                                .height((46f * ratio).dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (highlight) DeepForestInk else PureWhite.copy(alpha = 0.34f),
+                                    if (isSelected) DeepForestInk else PureWhite.copy(alpha = 0.34f),
                                 ),
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.92f),
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) PureWhite else PureWhite.copy(alpha = 0.85f),
                         )
                     }
                 }
