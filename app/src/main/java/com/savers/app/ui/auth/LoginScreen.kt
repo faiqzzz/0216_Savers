@@ -31,7 +31,7 @@ fun LoginScreen(
 
     AuthScreenContainer(
         title = "Masuk ke akun Anda",
-        subtitle = "Pantau target tabungan dan arus kas bulanan dalam satu tempat.",
+        subtitle = "Kelola target tabungan dan arus kas Anda.",
         footerPrompt = "Belum punya akun?",
         footerActionLabel = "Daftar",
         onFooterActionClick = onNavigateToRegister,

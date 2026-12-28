@@ -40,12 +40,12 @@ fun RegisterScreen(
 
     AuthScreenContainer(
         title = "Buat akun baru",
-        subtitle = "Mulai rencanakan target tabungan dan catat keuangan Anda.",
+        subtitle = "Mulai catat keuangan dan target tabungan Anda.",
         footerPrompt = "Sudah punya akun?",
         footerActionLabel = "Masuk",
         onFooterActionClick = onNavigateToLogin,
         isActionEnabled = !uiState.isLoading,
-        heroHeight = 188.dp,
+        heroHeight = 168.dp,
         modifier = modifier,
     ) {
         AuthTextField(
@@ -86,7 +86,6 @@ fun RegisterScreen(
             onValueChange = onPasswordChange,
             label = "Kata Sandi",
             placeholder = "Minimal 8 karakter",
-            helperText = "Minimal 8 karakter, maksimal 72 byte UTF-8.",
             isPasswordVisible = uiState.isPasswordVisible,
             onTogglePasswordVisibility = onTogglePasswordVisibility,
             errorMessage = uiState.passwordError,
@@ -119,12 +118,6 @@ fun RegisterScreen(
                     onSubmit()
                 },
             ),
-        )
-
-        Text(
-            text = "Akun baru otomatis dimulai dengan paket STANDARD.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         uiState.errorMessage?.let { message ->

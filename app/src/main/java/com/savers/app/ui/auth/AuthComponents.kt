@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -74,18 +76,20 @@ fun AuthScreenContainer(
 ) {
     val sheetOverlap = 32.dp
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface),
     ) {
+        val minSheetHeight = (maxHeight - heroHeight).coerceAtLeast(0.dp)
+
         // Hero visual di lapisan belakang bagian atas (full-bleed sampai status bar)
         AuthEditorialHeroBanner(
             height = heroHeight + sheetOverlap,
             bottomContentPadding = sheetOverlap + 22.dp,
         )
 
-        // Sheet putih penuh dari bawah hero hingga mentok ke bawah layar
+        // Sheet putih penuh dari bawah hero hingga mentok ke bawah layar (dan bisa di-scroll saat konten panjang)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -97,13 +101,13 @@ fun AuthScreenContainer(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = true),
+                    .heightIn(min = minSheetHeight),
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
                 color = MaterialTheme.colorScheme.surface,
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 24.dp)
                         .padding(top = 32.dp, bottom = 24.dp),
@@ -125,7 +129,7 @@ fun AuthScreenContainer(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 14.sp,
-                            lineHeight = 21.sp,
+                            lineHeight = 20.sp,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -163,8 +167,6 @@ fun AuthScreenContainer(
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.weight(1f, fill = true))
                 }
             }
         }
