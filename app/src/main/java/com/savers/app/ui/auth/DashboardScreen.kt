@@ -48,7 +48,9 @@ import com.savers.app.data.repository.PriorityTarget
 import com.savers.app.ui.budgets.formatIndonesianPeriod
 import com.savers.app.ui.components.ArrowDownLeftGlyphIcon
 import com.savers.app.ui.components.ArrowUpRightGlyphIcon
-import com.savers.app.ui.components.ChevronRightIcon
+import com.savers.app.ui.components.BudgetGlyphIcon
+import com.savers.app.ui.components.CalendarGlyphIcon
+import com.savers.app.ui.components.CategoryGlyphIcon
 import com.savers.app.ui.components.DocumentGlyphIcon
 import com.savers.app.ui.components.PlusGlyphIcon
 import com.savers.app.ui.components.RefreshGlyphIcon
@@ -58,12 +60,14 @@ import com.savers.app.ui.components.SaversCircleIconButton
 import com.savers.app.ui.components.SaversErrorBanner
 import com.savers.app.ui.components.SaversFloatingBottomBar
 import com.savers.app.ui.components.SaversNavTab
+import com.savers.app.ui.components.TargetGlyphIcon
 import com.savers.app.ui.components.botanicalHeroBrush
 import com.savers.app.ui.theme.DeepForestInk
 import com.savers.app.ui.theme.ForestEmerald
 import com.savers.app.ui.theme.MintPillSurface
 import com.savers.app.ui.theme.MintPillText
 import com.savers.app.ui.theme.PureWhite
+import com.savers.app.ui.theme.SaversFontFamily
 import com.savers.app.ui.theme.SubtleDigitInk
 import com.savers.app.viewmodel.DashboardUiState
 import java.math.BigDecimal
@@ -132,20 +136,12 @@ fun DashboardScreen(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SaversCircleIconButton(
-                        contentDescription = "Laporan dan Arsip",
-                        onClick = onOpenReports,
-                    ) { tint ->
-                        DocumentGlyphIcon(tint = tint, size = 19.dp)
-                    }
-                    SaversCircleIconButton(
-                        contentDescription = "Muat ulang data",
-                        onClick = onRetry,
-                        enabled = !state.isLoading,
-                    ) { tint ->
-                        RefreshGlyphIcon(tint = tint, size = 19.dp)
-                    }
+                SaversCircleIconButton(
+                    contentDescription = "Muat ulang data",
+                    onClick = onRetry,
+                    enabled = !state.isLoading,
+                ) { tint ->
+                    RefreshGlyphIcon(tint = tint, size = 19.dp)
                 }
             }
 
@@ -366,54 +362,66 @@ fun DashboardScreen(
                     }
                 }
 
-                // Menu fitur lanjutan dalam satu kartu putih rapi (tanpa deretan tombol seragam)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Kelola Keuangan dalam grid kartu 2x2 yang bersih & mudah dicerna
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "Kelola keuangan",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
-                    SaversCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                        DashboardMenuRow(
-                            title = "Kategori Keuangan",
-                            subtitle = "Atur kategori tabungan, pemasukan, dan pengeluaran",
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        DashboardFeatureCard(
+                            title = "Kategori",
+                            subtitle = "Atur pos keuangan",
                             badge = null,
                             enabled = onlineActionsEnabled,
+                            isProAccent = false,
                             onClick = onOpenCategories,
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 18.dp),
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                        DashboardMenuRow(
-                            title = "Rencana Setoran Berkala",
-                            subtitle = "Jadwal pengingat rutin menuju target tabungan",
+                            modifier = Modifier.weight(1f),
+                        ) { tint ->
+                            CategoryGlyphIcon(tint = tint, size = 18.dp)
+                        }
+                        DashboardFeatureCard(
+                            title = "Rencana Berkala",
+                            subtitle = "Pengingat rutin",
                             badge = if (state.user.role != "PRO") "PRO" else null,
                             enabled = onlineActionsEnabled,
+                            isProAccent = state.user.role != "PRO",
                             onClick = onOpenRecurringPlans,
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 18.dp),
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                        DashboardMenuRow(
-                            title = "Anggaran Bulanan",
-                            subtitle = "Pantau batas pengeluaran tiap kategori",
+                            modifier = Modifier.weight(1f),
+                        ) { tint ->
+                            CalendarGlyphIcon(tint = tint, size = 18.dp)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        DashboardFeatureCard(
+                            title = "Anggaran",
+                            subtitle = "Batas belanja bulanan",
                             badge = if (state.user.role != "PRO") "PRO" else null,
                             enabled = onlineActionsEnabled,
+                            isProAccent = state.user.role != "PRO",
                             onClick = onOpenBudgets,
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 18.dp),
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                        DashboardMenuRow(
-                            title = "Laporan & Arsip Lokal",
-                            subtitle = "Ekspor CSV atau PDF dan buka arsip offline",
+                            modifier = Modifier.weight(1f),
+                        ) { tint ->
+                            BudgetGlyphIcon(tint = tint, size = 18.dp)
+                        }
+                        DashboardFeatureCard(
+                            title = "Laporan",
+                            subtitle = "Ekspor CSV & PDF",
                             badge = null,
                             enabled = true,
+                            isProAccent = false,
                             onClick = onOpenReports,
-                        )
+                            modifier = Modifier.weight(1f),
+                        ) { tint ->
+                            DocumentGlyphIcon(tint = tint, size = 18.dp)
+                        }
                     }
                 }
 
@@ -457,6 +465,7 @@ private fun HeroRupiahText(rawAmount: String) {
             if (prefix.isNotEmpty()) {
                 withStyle(
                     SpanStyle(
+                        fontFamily = SaversFontFamily,
                         color = SubtleDigitInk,
                         fontWeight = FontWeight.Medium,
                         fontSize = 26.sp,
@@ -467,6 +476,7 @@ private fun HeroRupiahText(rawAmount: String) {
             }
             withStyle(
                 SpanStyle(
+                    fontFamily = SaversFontFamily,
                     color = MaterialTheme.colorScheme.onBackground,
                     fontWeight = FontWeight.Bold,
                     fontSize = 38.sp,
@@ -477,6 +487,7 @@ private fun HeroRupiahText(rawAmount: String) {
             if (decimalPart.isNotEmpty()) {
                 withStyle(
                     SpanStyle(
+                        fontFamily = SaversFontFamily,
                         color = SubtleDigitInk,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 28.sp,
@@ -652,21 +663,44 @@ private fun PriorityTargetCard(
     onClick: () -> Unit,
     enabled: Boolean,
 ) {
+    val currentVal = target.currentAmount.toBigDecimalOrNull() ?: BigDecimal.ZERO
+    val targetVal = target.targetAmount.toBigDecimalOrNull() ?: BigDecimal.ZERO
+    val remaining = (targetVal - currentVal).coerceAtLeast(BigDecimal.ZERO)
+
     SaversCard(
         modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(18.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = target.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(MintPillSurface),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TargetGlyphIcon(tint = MintPillText, size = 19.dp)
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = target.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "Tenggat ${target.deadline}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = MintPillSurface,
@@ -676,16 +710,10 @@ private fun PriorityTargetCard(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MintPillText,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                     )
                 }
             }
-
-            Text(
-                text = "${formatRupiah(target.currentAmount)} dari ${formatRupiah(target.targetAmount)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
 
             LinearProgressIndicator(
                 progress = { (target.progressPercentage / 100f).coerceIn(0f, 1f) },
@@ -700,76 +728,105 @@ private fun PriorityTargetCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
             ) {
-                Text(
-                    text = "Tenggat ${target.deadline}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = if (target.status == "ACTIVE") "Aktif" else target.status,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Terkumpul",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatRupiah(target.currentAmount),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Sisa dari ${formatRupiah(target.targetAmount)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatRupiah(remaining.toPlainString()),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DashboardMenuRow(
+private fun DashboardFeatureCard(
     title: String,
     subtitle: String,
     badge: String?,
     enabled: Boolean,
+    isProAccent: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable (Color) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    val iconBg = if (isProAccent) MaterialTheme.colorScheme.tertiaryContainer else MintPillSurface
+    val iconTint = if (isProAccent) MaterialTheme.colorScheme.onTertiaryContainer else MintPillText
+
+    SaversCard(
+        modifier = modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        cornerRadius = 22.dp,
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(iconBg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    icon(if (enabled) iconTint else iconTint.copy(alpha = 0.4f))
+                }
                 if (badge != null) {
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.tertiaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)),
                     ) {
                         Text(
                             text = badge,
                             style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
                 }
             }
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        ChevronRightIcon(
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 0.8f else 0.35f),
-            size = 16.dp,
-        )
     }
 }
 

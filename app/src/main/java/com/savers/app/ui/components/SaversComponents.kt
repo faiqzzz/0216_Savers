@@ -688,15 +688,72 @@ fun DocumentGlyphIcon(tint: Color, size: Dp = 18.dp) {
 fun RefreshGlyphIcon(tint: Color, size: Dp = 18.dp) {
     Canvas(modifier = Modifier.size(size)) {
         val sw = size.toPx() * 0.11f
-        val inset = this.size.width * 0.18f
+        val w = this.size.width
+        val h = this.size.height
+        val inset = w * 0.18f
         drawArc(
             color = tint,
-            startAngle = -45f,
+            startAngle = -50f,
             sweepAngle = 290f,
             useCenter = false,
             topLeft = Offset(inset, inset),
-            size = Size(this.size.width - inset * 2f, this.size.height - inset * 2f),
+            size = Size(w - inset * 2f, h - inset * 2f),
             style = Stroke(sw, cap = StrokeCap.Round),
         )
+        // Ujung panah melingkar agar ikon refresh langsung dikenali
+        val arrow = Path().apply {
+            moveTo(w * 0.66f, h * 0.14f)
+            lineTo(w * 0.80f, h * 0.28f)
+            lineTo(w * 0.62f, h * 0.34f)
+        }
+        drawPath(arrow, color = tint, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+fun CategoryGlyphIcon(tint: Color, size: Dp = 18.dp) {
+    Canvas(modifier = Modifier.size(size)) {
+        val sw = size.toPx() * 0.10f
+        val w = this.size.width
+        val h = this.size.height
+        val boxSize = w * 0.30f
+        val r = CornerRadius(w * 0.08f, w * 0.08f)
+        drawRoundRect(tint, Offset(w * 0.14f, h * 0.14f), Size(boxSize, boxSize), r, style = Stroke(sw))
+        drawRoundRect(tint, Offset(w * 0.56f, h * 0.14f), Size(boxSize, boxSize), r, style = Stroke(sw))
+        drawRoundRect(tint, Offset(w * 0.14f, h * 0.56f), Size(boxSize, boxSize), r, style = Stroke(sw))
+        drawRoundRect(tint, Offset(w * 0.56f, h * 0.56f), Size(boxSize, boxSize), r, style = Stroke(sw))
+    }
+}
+
+@Composable
+fun CalendarGlyphIcon(tint: Color, size: Dp = 18.dp) {
+    Canvas(modifier = Modifier.size(size)) {
+        val sw = size.toPx() * 0.10f
+        val w = this.size.width
+        val h = this.size.height
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.16f, h * 0.22f),
+            size = Size(w * 0.68f, h * 0.62f),
+            cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
+            style = Stroke(sw),
+        )
+        drawLine(tint, Offset(w * 0.16f, h * 0.44f), Offset(w * 0.84f, h * 0.44f), sw, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.34f, h * 0.12f), Offset(w * 0.34f, h * 0.28f), sw, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.66f, h * 0.12f), Offset(w * 0.66f, h * 0.28f), sw, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun BudgetGlyphIcon(tint: Color, size: Dp = 18.dp) {
+    Canvas(modifier = Modifier.size(size)) {
+        val sw = size.toPx() * 0.10f
+        val w = this.size.width
+        val h = this.size.height
+        val c = Offset(w * 0.50f, h * 0.50f)
+        val r = w * 0.36f
+        drawCircle(tint, radius = r, center = c, style = Stroke(sw))
+        drawLine(tint, c, Offset(c.x, c.y - r), sw, StrokeCap.Round)
+        drawLine(tint, c, Offset(c.x + r * 0.82f, c.y + r * 0.42f), sw, StrokeCap.Round)
     }
 }
