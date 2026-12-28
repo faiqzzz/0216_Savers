@@ -106,7 +106,7 @@ fun AuthScreenContainer(
                         .fillMaxSize()
                         .navigationBarsPadding()
                         .padding(horizontal = 24.dp)
-                        .padding(top = 28.dp, bottom = 20.dp),
+                        .padding(top = 32.dp, bottom = 24.dp),
                 ) {
                     Text(
                         text = title,
@@ -119,7 +119,7 @@ fun AuthScreenContainer(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = subtitle,
@@ -130,15 +130,15 @@ fun AuthScreenContainer(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                         content = formContent,
                     )
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -341,7 +341,7 @@ fun AuthTextField(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = label,
@@ -409,7 +409,7 @@ fun AuthPasswordField(
     val supportingMessage = errorMessage ?: helperText
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = label,
@@ -489,6 +489,7 @@ fun AuthPrimaryButton(
         ),
         modifier = modifier
             .fillMaxWidth()
+            .padding(top = 8.dp)
             .height(54.dp),
     ) {
         if (isLoading) {

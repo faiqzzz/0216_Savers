@@ -45,7 +45,7 @@ fun RegisterScreen(
         footerActionLabel = "Masuk",
         onFooterActionClick = onNavigateToLogin,
         isActionEnabled = !uiState.isLoading,
-        heroHeight = 204.dp,
+        heroHeight = 188.dp,
         modifier = modifier,
     ) {
         AuthTextField(
