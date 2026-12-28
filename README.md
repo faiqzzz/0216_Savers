@@ -61,7 +61,7 @@ Verifikasi build lokal (Windows PowerShell, membutuhkan JDK 17–25 seperti JBR 
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Konfigurasi `API_BASE_URL` default lokal berada di `gradle.properties` (`http://10.0.2.2:3000/api/`) dan dapat ditimpa lewat `local.properties` atau argumen `-PAPI_BASE_URL=...`.
+Konfigurasi `API_BASE_URL` default pada `gradle.properties` mengarah ke backend cloud HTTPS di Render (`https://savers-api-qn70.onrender.com/api/`) dan dapat ditimpa untuk pengembangan lokal lewat `local.properties` atau argumen `-PAPI_BASE_URL=http://10.0.2.2:3000/api/`.
 
 ## Status
 
@@ -83,9 +83,9 @@ Konfigurasi `API_BASE_URL` default lokal berada di `gradle.properties` (`http://
 - [x] Refresh token otomatis & pemulihan sesi startup Android (`TokenRefreshCoordinator` single-flight + `TokenRefreshAuthenticator` maksimal 1 retry tanpa deadlock, pengecualian endpoint publik `login`/`register`/`refresh`/`logout`, sinkronisasi role/user via `SessionManager`, pembersihan sesi & redirect ke Login saat refresh gagal/kedaluwarsa/replay, serta `SessionRestoreScreen` saat aplikasi dibuka kembali).
 - [x] Cache Dashboard offline terenkripsi & mode baca-saja (`FileDashboardCacheStorage` AES-256-GCM Android Keystore + penulisan atomik `.tmp`, ikatan `user_id` + penghapusan saat logout/ganti akun/ganti paket, pembersihan data PRO saat downgrade `PRO → STANDARD`, banner **Mode Offline — Baca Saja** beserta waktu snapshot WIB, serta empty state offline bila cache belum tersedia).
 - [x] Antrean pencabutan logout offline via WorkManager (`DataStorePendingRevocationStorage` AES-256-GCM Android Keystore + `PendingRevocationWorker` dengan constraint jaringan `CONNECTED` dan exponential backoff, penghapusan sesi/cache/pengingat seketika saat logout offline, pembersihan terminal saat `200` atau lewat `expires_at`, dukungan multi-item idempoten, serta isolasi penuh dari sesi login baru).
-- [ ] Fitur, keamanan, integrasi API, serta penanganan kondisi gagal diverifikasi menyeluruh.
+- [x] Backend REST API & database PostgreSQL 16 di-deploy ke cloud (**Render HTTPS** + **Neon PostgreSQL Singapore**), migrasi & seed 9 kategori bawaan terverifikasi, dan klien Android diarahkan ke `https://savers-api-qn70.onrender.com/api/`.
 
-Seluruh fitur utama sesuai SRS v0.4 dan kontrak v0.6 (Login/Register, refresh token otomatis & pemulihan sesi startup, antrean pencabutan logout offline WorkManager, Dashboard inti + Ringkasan Anggaran PRO + cache offline terenkripsi, halaman Profil & Logout, CRUDS penuh Kategori, Target Tabungan, Transaksi & Setoran Target, Rencana Setoran Berkala `PRO`, Anggaran Bulanan `PRO`, serta Ringkasan Laporan + Ekspor CSV/PDF & Arsip Lokal) telah diimplementasikan (seluruh 26/26 tes backend lulus; unit test & build debug Android lulus). Verifikasi menyeluruh akhir dan deployment cloud masih tertunda.
+Seluruh fitur utama sesuai SRS v0.4 dan kontrak v0.6 (Login/Register, refresh token otomatis & pemulihan sesi startup, antrean pencabutan logout offline WorkManager, Dashboard inti + Ringkasan Anggaran PRO + cache offline terenkripsi, halaman Profil & Logout, CRUDS penuh Kategori, Target Tabungan, Transaksi & Setoran Target, Rencana Setoran Berkala `PRO`, Anggaran Bulanan `PRO`, serta Ringkasan Laporan + Ekspor CSV/PDF & Arsip Lokal) telah diimplementasikan, diaudit, dan dihubungkan ke backend cloud HTTPS (`27/27` tes backend lulus; unit test & build APK Android lulus).
 
 ## Progres
 
@@ -99,6 +99,7 @@ Seluruh fitur utama sesuai SRS v0.4 dan kontrak v0.6 (Login/Register, refresh to
 | 2026-12-18 | Week 5 | Penyelarasan validasi password & kontrak API hingga `docs/API_CONTRACT_v0.6.md`, integrasi Login/Register ke backend dengan penyimpanan token terenkripsi, serta implementasi layar Dashboard inti (`GET /api/dashboard`) dengan build debug terakhir sukses. |
 | 2026-12-19 | Week 5 | Implementasi halaman Profil & Logout (`GET`/`PATCH /api/profile`, `POST /api/auth/logout`, simulasi paket dev/demo), CRUDS penuh Kategori (visual color picker & live search), CRUDS penuh Target Tabungan (`GET`/`POST`/`PUT`/`DELETE /api/targets` + DatePicker & format Rupiah), serta fondasi CRUDS Transaksi & Setoran Target (`GET`/`POST`/`PUT`/`DELETE /api/transactions`, idempotensi & rekonsiliasi saldo atomik). |
 | 2026-12-20 | Week 5 | Implementasi fitur `PRO` Rencana Setoran Berkala, Anggaran Bulanan (`PRO`) & Ringkasan Dashboard PRO, Ringkasan Laporan + Ekspor CSV/PDF & Arsip Lokal, refresh token otomatis single-flight & pemulihan sesi startup Android, cache Dashboard offline terenkripsi AES-256-GCM dan mode baca-saja, serta antrean pencabutan logout offline terenkripsi (`pending_revocations`) via WorkManager. |
+| 2026-12-28 | Week 6 | Audit akhir lintas fitur, deployment backend & PostgreSQL cloud (Render HTTPS + Neon Singapore), verifikasi live endpoint produksi (`/api/health` & koneksi Neon), pengarahan `API_BASE_URL` Android ke `https://savers-api-qn70.onrender.com/api/`, dan build APK final. |
 
 Pedoman proyek meminta pembaruan progres sekurang-kurangnya sekali setiap minggu dan minimal 30 commit nyata. Commit akan dibuat bertahap untuk mencatat perubahan yang benar-benar dikerjakan.
 
