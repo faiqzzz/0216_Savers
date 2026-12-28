@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,13 +26,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,17 +43,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.savers.app.data.repository.CategoryItem
+import com.savers.app.ui.components.CategoryGlyphIcon
 import com.savers.app.ui.components.PlusGlyphIcon
+import com.savers.app.ui.components.SaversCard
 import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversDialogTextField
 import com.savers.app.ui.components.SaversEmptyStateCard
 import com.savers.app.ui.components.SaversErrorBanner
 import com.savers.app.ui.components.SaversFilterPill
 import com.savers.app.ui.components.SaversSearchBar
 import com.savers.app.ui.components.SaversTopBar
 import com.savers.app.ui.theme.ForestEmerald
+import com.savers.app.ui.theme.MintPillSurface
+import com.savers.app.ui.theme.MintPillText
 import com.savers.app.ui.theme.PureWhite
+import com.savers.app.ui.theme.WarmGoldContainerLight
+import com.savers.app.ui.theme.WarmGoldOnContainerLight
 import com.savers.app.viewmodel.CategoriesUiState
 
 @Composable
@@ -136,19 +141,19 @@ fun CategoriesScreen(
                     contentAlignment = Alignment.Center,
                 ) { CircularProgressIndicator() }
             } else if (state.categories.isEmpty() && state.errorMessage == null) {
-                Card(
-                    Modifier.fillMaxWidth().weight(1f).padding(bottom = inset.calculateBottomPadding() + 12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = inset.calculateBottomPadding() + 12.dp),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Kategori tidak ditemukan", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Tambahkan kategori pribadi atau ubah filter pencarian.",
-                            modifier = Modifier.padding(top = 6.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(onClick = onOpenCreate, modifier = Modifier.padding(top = 16.dp)) { Text("Tambah kategori") }
-                    }
+                    SaversEmptyStateCard(
+                        title = "Kategori tidak ditemukan",
+                        description = "Tambahkan kategori pribadi atau ubah filter pencarian.",
+                        actionLabel = "Tambah kategori",
+                        onAction = onOpenCreate,
+                    )
                 }
             } else {
                 LazyColumn(
@@ -183,12 +188,14 @@ fun CategoriesScreen(
     state.deletingCategory?.let { item ->
         AlertDialog(
             onDismissRequest = onDismissDelete,
-            title = { Text("Hapus kategori?") },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Hapus kategori?", style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Kategori pribadi \"${item.name}\" akan dihapus permanen. Kategori yang masih digunakan pada target, transaksi, atau anggaran tidak dapat dihapus.")
                     state.deleteErrorMessage?.let { message ->
-                        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        SaversErrorBanner(message = message)
                     }
                 }
             },
@@ -196,6 +203,7 @@ fun CategoriesScreen(
                 Button(
                     onClick = onConfirmDelete,
                     enabled = !state.isDeleting,
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
@@ -209,7 +217,9 @@ fun CategoriesScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissDelete, enabled = !state.isDeleting) { Text("Batal") }
+                TextButton(onClick = onDismissDelete, enabled = !state.isDeleting) {
+                    Text("Batal", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             },
         )
     }
@@ -218,46 +228,83 @@ fun CategoriesScreen(
 @Composable
 private fun CategoryCard(item: CategoryItem, onEdit: () -> Unit, onDelete: () -> Unit) {
     val savedColor = parseRgbHexColor(item.colorHex)
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    val (badgeBg, badgeFg) = when (item.type) {
+        "SAVING" -> MintPillSurface to MintPillText
+        "INCOME" -> MintPillSurface to MintPillText
+        "EXPENSE" -> WarmGoldContainerLight to WarmGoldOnContainerLight
+        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    SaversCard(
+        cornerRadius = 22.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (savedColor != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(savedColor)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-                        )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(savedColor?.copy(alpha = 0.14f) ?: MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (savedColor != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(savedColor),
+                            )
+                        } else {
+                            CategoryGlyphIcon(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
+                        }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(item.name, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            if (item.isDefault) "Kategori bawaan (baca-saja)" else "Kategori pribadi",
+                            text = item.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = if (item.isDefault) "Kategori bawaan" else "Kategori pribadi",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 Surface(
-                    color = if (item.isDefault) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer,
+                    color = badgeBg,
                     shape = RoundedCornerShape(50),
                 ) {
-                    Text(item.type.toCategoryUiType(), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = item.type.toCategoryUiType(),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = badgeFg,
+                    )
                 }
             }
             if (!item.isDefault) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onEdit) { Text("Edit") }
+                    TextButton(onClick = onEdit) {
+                        Text("Edit", style = MaterialTheme.typography.labelMedium)
+                    }
                     TextButton(
                         onClick = onDelete,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text("Hapus") }
+                    ) {
+                        Text("Hapus", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
@@ -289,29 +336,47 @@ private fun CategoryFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (form.isEditMode) "Edit kategori pribadi" else "Tambah kategori pribadi") },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = if (form.isEditMode) "Edit kategori pribadi" else "Tambah kategori pribadi",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                state.formErrorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                state.formErrorMessage?.let { SaversErrorBanner(message = it) }
 
-                OutlinedTextField(
+                SaversDialogTextField(
+                    label = "Nama kategori",
                     value = form.name,
                     onValueChange = onNameChange,
-                    label = { Text("Nama kategori") },
-                    isError = form.nameError != null,
-                    supportingText = form.nameError?.let { { Text(it) } },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = "Contoh: Kopi & Nongkrong",
+                    errorMessage = form.nameError,
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Tipe kategori", style = MaterialTheme.typography.labelMedium)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = form.type == "SAVING", onClick = { onTypeChange("SAVING") }, label = { Text("Tabungan") })
-                        FilterChip(selected = form.type == "INCOME", onClick = { onTypeChange("INCOME") }, label = { Text("Pemasukan") })
-                        FilterChip(selected = form.type == "EXPENSE", onClick = { onTypeChange("EXPENSE") }, label = { Text("Pengeluaran") })
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Tipe kategori",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SaversFilterPill("Tabungan", form.type == "SAVING", { onTypeChange("SAVING") })
+                        SaversFilterPill("Pemasukan", form.type == "INCOME", { onTypeChange("INCOME") })
+                        SaversFilterPill("Pengeluaran", form.type == "EXPENSE", { onTypeChange("EXPENSE") })
                     }
-                    form.typeError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    form.typeError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
 
                 CategoryColorSelector(
@@ -323,16 +388,27 @@ private fun CategoryFormDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onSave, enabled = !state.isSaving) {
+            Button(
+                onClick = onSave,
+                enabled = !state.isSaving,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.height(46.dp),
+            ) {
                 if (state.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
                 } else {
-                    Text(if (form.isEditMode) "Simpan perubahan" else "Simpan")
+                    Text(if (form.isEditMode) "Simpan" else "Simpan kategori")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text("Batal") }
+            TextButton(onClick = onDismiss, enabled = !state.isSaving) {
+                Text("Batal", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         },
     )
 }

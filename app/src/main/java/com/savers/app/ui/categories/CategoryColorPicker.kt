@@ -19,10 +19,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,37 +36,39 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.savers.app.ui.components.CheckGlyphIcon
+import com.savers.app.ui.components.SaversDialogSelectField
+import com.savers.app.ui.components.SaversFilterPill
 
+// Palet warna terkurasi yang harmonis dengan tema botanical emerald Savers
 val CATEGORY_COLOR_SWATCHES: List<String> = listOf(
+    "#2A7D3E",
+    "#1B572A",
     "#0F766E",
-    "#0D9488",
-    "#16A34A",
-    "#2563EB",
-    "#4F46E5",
-    "#7C3AED",
-    "#DB2777",
-    "#E11D48",
-    "#EA580C",
+    "#5BA85D",
+    "#65A30D",
+    "#C47F17",
     "#D97706",
+    "#B45309",
+    "#C9372C",
+    "#2563EB",
     "#475569",
-    "#78350F",
+    "#0E2417",
 )
 
-/**
- * Mengurai string "#RRGGBB" menjadi Compose Color secara aman (null jika kosong/tidak valid).
- */
 fun parseRgbHexColor(hex: String?): Color? {
     val normalized = hex?.trim()?.uppercase().orEmpty()
     if (!Regex("^#[0-9A-F]{6}$").matches(normalized)) return null
     return runCatching { Color(AndroidColor.parseColor(normalized)) }.getOrNull()
 }
 
-/**
- * Mengonversi nilai HSV menjadi string "#RRGGBB" uppercase (tanpa alpha #AARRGGBB).
- */
 fun hsvToRgbHex(hue: Float, saturation: Float, value: Float): String {
-    val argb = AndroidColor.HSVToColor(floatArrayOf(hue.coerceIn(0f, 360f), saturation.coerceIn(0f, 1f), value.coerceIn(0f, 1f)))
+    val argb = AndroidColor.HSVToColor(
+        floatArrayOf(hue.coerceIn(0f, 360f), saturation.coerceIn(0f, 1f), value.coerceIn(0f, 1f)),
+    )
     val r = AndroidColor.red(argb)
     val g = AndroidColor.green(argb)
     val b = AndroidColor.blue(argb)
@@ -75,7 +76,7 @@ fun hsvToRgbHex(hue: Float, saturation: Float, value: Float): String {
 }
 
 private fun rgbHexToHsv(hex: String?): FloatArray {
-    val hsv = floatArrayOf(175f, 0.87f, 0.46f)
+    val hsv = floatArrayOf(134f, 0.66f, 0.49f)
     val normalized = hex?.trim()?.uppercase().orEmpty()
     if (Regex("^#[0-9A-F]{6}$").matches(normalized)) {
         runCatching { AndroidColor.colorToHSV(AndroidColor.parseColor(normalized), hsv) }
@@ -95,57 +96,61 @@ fun CategoryColorSelector(
     val normalizedSelected = selectedHex.trim().uppercase()
     val parsedColor = parseRgbHexColor(normalizedSelected)
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Warna kategori (opsional)", style = MaterialTheme.typography.labelMedium)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "Warna kategori (opsional)",
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
 
-        // Pratinjau warna aktif
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.background,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(26.dp)
+                            .size(28.dp)
                             .clip(CircleShape)
                             .background(parsedColor ?: MaterialTheme.colorScheme.surface)
                             .border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (parsedColor == null) {
-                            Text("—", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    )
                     Column {
                         Text(
-                            if (parsedColor == null) "Tanpa warna" else "Warna dipilih",
+                            text = if (parsedColor == null) "Tanpa warna" else "Warna aktif",
                             style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         if (parsedColor != null) {
                             Text(
-                                normalizedSelected,
+                                text = normalizedSelected,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                 }
-                FilterChip(
+                SaversFilterPill(
+                    label = "Tanpa warna",
                     selected = parsedColor == null,
                     onClick = { onSelectHex("") },
-                    label = { Text("Tanpa warna") },
                 )
             }
         }
 
-        // Palet swatch terkurasi
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -161,23 +166,26 @@ fun CategoryColorSelector(
                         .clip(CircleShape)
                         .background(swatchColor)
                         .border(
-                            width = if (isSelected) 3.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                            width = if (isSelected) 2.5.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                             shape = CircleShape,
                         )
                         .clickable { onSelectHex(hex) },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isSelected) {
-                        Text("✓", color = checkTint, style = MaterialTheme.typography.labelMedium)
+                        CheckGlyphIcon(tint = checkTint, size = 15.dp)
                     }
                 }
             }
         }
 
-        OutlinedButton(onClick = onOpenCustomPicker, modifier = Modifier.fillMaxWidth()) {
-            Text("Warna lainnya…")
-        }
+        SaversDialogSelectField(
+            label = "",
+            valueText = "Pilih warna kustom",
+            placeholder = "Pilih warna kustom",
+            onClick = onOpenCustomPicker,
+        )
 
         errorText?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -199,66 +207,117 @@ fun CustomHsvColorPickerDialog(
     val previewHex = hsvToRgbHex(hue, saturation, value)
     val previewColor = parseRgbHexColor(previewHex) ?: MaterialTheme.colorScheme.primary
     val previewTextColor = if (previewColor.luminance() > 0.5f) Color.Black else Color.White
+    val pureHueColor = parseRgbHexColor(hsvToRgbHex(hue, 1f, 1f)) ?: MaterialTheme.colorScheme.primary
+    val satStartColor = parseRgbHexColor(hsvToRgbHex(hue, 0f, value)) ?: Color.LightGray
+    val satEndColor = parseRgbHexColor(hsvToRgbHex(hue, 1f, value)) ?: pureHueColor
+
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = MaterialTheme.colorScheme.primary,
+        activeTrackColor = MaterialTheme.colorScheme.primary,
+        inactiveTrackColor = MaterialTheme.colorScheme.outline,
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pilih warna kustom") },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Pilih warna kustom",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .height(64.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(previewColor)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(previewHex, color = previewTextColor, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = previewHex,
+                        color = previewTextColor,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Warna (Hue): ${hue.toInt()}°", style = MaterialTheme.typography.labelMedium)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Rona warna", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text("${hue.toInt()}°", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(10.dp)
-                            .clip(RoundedCornerShape(5.dp))
+                            .clip(RoundedCornerShape(50))
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        Color.Red,
-                                        Color.Yellow,
-                                        Color.Green,
-                                        Color.Cyan,
-                                        Color.Blue,
-                                        Color.Magenta,
-                                        Color.Red,
+                                        Color(0xFFE05252),
+                                        Color(0xFFE0B852),
+                                        Color(0xFF4CA85D),
+                                        Color(0xFF3E9E9E),
+                                        Color(0xFF4C7BE0),
+                                        Color(0xFF9C52E0),
+                                        Color(0xFFE05252),
                                     ),
                                 ),
                             ),
                     )
-                    Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f)
+                    Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f, colors = sliderColors)
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Kejenuhan (Saturation): ${(saturation * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
-                    Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Kejenuhan", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text("${(saturation * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(satStartColor, satEndColor))),
+                    )
+                    Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f, colors = sliderColors)
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Kecerahan (Brightness): ${(value * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
-                    Slider(value = value, onValueChange = { value = it }, valueRange = 0f..1f)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Kecerahan", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text("${(value * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(Color(0xFF0E1410), satEndColor))),
+                    )
+                    Slider(value = value, onValueChange = { value = it }, valueRange = 0f..1f, colors = sliderColors)
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirmHex(previewHex) }) {
+            Button(
+                onClick = { onConfirmHex(previewHex) },
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.height(46.dp),
+            ) {
                 Text("Gunakan warna")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
+            TextButton(onClick = onDismiss) {
+                Text("Batal", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         },
     )
 }
