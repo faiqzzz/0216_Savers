@@ -50,6 +50,8 @@ import com.savers.app.ui.components.ArrowUpRightGlyphIcon
 import com.savers.app.ui.components.PlusGlyphIcon
 import com.savers.app.ui.components.SaversCard
 import com.savers.app.ui.components.SaversCircleIconButton
+import com.savers.app.ui.components.SaversDialogSelectField
+import com.savers.app.ui.components.SaversDialogTextField
 import com.savers.app.ui.components.SaversEmptyStateCard
 import com.savers.app.ui.components.SaversErrorBanner
 import com.savers.app.ui.components.SaversFilterPill
@@ -359,28 +361,37 @@ private fun TransactionFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (form.isEditMode) "Edit transaksi" else "Catat transaksi") },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = if (form.isEditMode) "Edit transaksi" else "Catat transaksi",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                state.formErrorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                state.formErrorMessage?.let { SaversErrorBanner(message = it) }
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Tipe transaksi", style = MaterialTheme.typography.labelMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Tipe transaksi", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = form.type == "DEPOSIT", onClick = { onTypeChange("DEPOSIT") }, label = { Text("Setoran") })
-                        FilterChip(selected = form.type == "INCOME", onClick = { onTypeChange("INCOME") }, label = { Text("Pemasukan") })
-                        FilterChip(selected = form.type == "EXPENSE", onClick = { onTypeChange("EXPENSE") }, label = { Text("Pengeluaran") })
+                        SaversFilterPill("Setoran", form.type == "DEPOSIT", { onTypeChange("DEPOSIT") })
+                        SaversFilterPill("Pemasukan", form.type == "INCOME", { onTypeChange("INCOME") })
+                        SaversFilterPill("Pengeluaran", form.type == "EXPENSE", { onTypeChange("EXPENSE") })
                     }
                 }
 
                 if (form.type == "DEPOSIT") {
                     Box {
-                        OutlinedButton(onClick = { targetExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                selectedTarget?.let { "${it.title} · Sisa ${formatRupiah(it.remainingAmount)}" }
-                                    ?: if (availableTargets.isEmpty()) "Belum ada target aktif" else "Pilih target tabungan",
-                            )
-                        }
+                        SaversDialogSelectField(
+                            label = "Target tabungan",
+                            valueText = selectedTarget?.let { "${it.title} · Sisa ${formatRupiah(it.remainingAmount)}" }.orEmpty(),
+                            placeholder = if (availableTargets.isEmpty()) "Belum ada target aktif" else "Pilih target tabungan",
+                            errorMessage = form.targetError,
+                            onClick = { targetExpanded = true },
+                        )
                         DropdownMenu(expanded = targetExpanded, onDismissRequest = { targetExpanded = false }) {
                             availableTargets.forEach { target ->
                                 DropdownMenuItem(
@@ -393,23 +404,20 @@ private fun TransactionFormDialog(
                             }
                         }
                     }
-                    form.targetError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
 
                 Box {
-                    OutlinedButton(onClick = { categoryExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            selectedCategory?.let {
-                                val label = if (it.isDefault) "Bawaan" else "Pribadi"
-                                "${it.name} ($label)"
-                            } ?: "Pilih kategori",
-                        )
-                    }
+                    SaversDialogSelectField(
+                        label = "Kategori",
+                        valueText = selectedCategory?.name.orEmpty(),
+                        placeholder = "Pilih kategori",
+                        errorMessage = form.categoryError,
+                        onClick = { categoryExpanded = true },
+                    )
                     DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                         matchingCategories.forEach { category ->
-                            val label = if (category.isDefault) "Bawaan" else "Pribadi"
                             DropdownMenuItem(
-                                text = { Text("${category.name} ($label)") },
+                                text = { Text(category.name) },
                                 onClick = {
                                     onCategoryChange(category.id)
                                     categoryExpanded = false
@@ -418,43 +426,45 @@ private fun TransactionFormDialog(
                         }
                     }
                 }
-                form.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-                OutlinedTextField(
+                SaversDialogTextField(
+                    label = "Nominal",
                     value = form.amount,
                     onValueChange = onAmountChange,
-                    label = { Text("Nominal") },
-                    placeholder = { Text("Contoh: Rp250.000") },
+                    placeholder = "Contoh: Rp250.000",
                     visualTransformation = rupiahTransformation,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    isError = form.amountError != null,
-                    supportingText = form.amountError?.let { { Text(it) } },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    errorMessage = form.amountError,
                 )
 
-                OutlinedTextField(
+                SaversDialogTextField(
+                    label = "Catatan (opsional)",
                     value = form.note,
                     onValueChange = onNoteChange,
-                    label = { Text("Catatan (opsional)") },
-                    isError = form.noteError != null,
-                    supportingText = form.noteError?.let { { Text(it) } },
+                    placeholder = "Tambahkan keterangan singkat",
+                    singleLine = false,
                     maxLines = 3,
-                    modifier = Modifier.fillMaxWidth(),
+                    errorMessage = form.noteError,
                 )
             }
         },
         confirmButton = {
-            Button(onClick = onSave, enabled = !state.isSaving) {
+            Button(
+                onClick = onSave,
+                enabled = !state.isSaving,
+                shape = RoundedCornerShape(50),
+            ) {
                 if (state.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Text(if (form.isEditMode) "Simpan perubahan" else "Simpan")
+                    Text(if (form.isEditMode) "Simpan" else "Simpan transaksi")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !state.isSaving) { Text("Batal") }
+            TextButton(onClick = onDismiss, enabled = !state.isSaving) {
+                Text("Batal", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         },
     )
 }

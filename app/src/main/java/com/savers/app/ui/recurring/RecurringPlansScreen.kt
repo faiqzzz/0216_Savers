@@ -446,7 +446,8 @@ private fun RecurringPlanFormDialog(
             initialSelectedDateMillis = localDateToUtcMillis(initialDate),
             yearRange = todayJakarta.year..(todayJakarta.year + 50),
             selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= minSelectableMillis
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    !utcMillisToLocalDate(utcTimeMillis).isBefore(maxOf(todayJakarta, LocalDate.now()))
                 override fun isSelectableYear(year: Int): Boolean = year >= todayJakarta.year
             },
         )
