@@ -280,14 +280,14 @@ fun DashboardScreen(
                         enabled = onlineActionsEnabled,
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = DeepForestInk,
-                            contentColor = PureWhite,
+                            containerColor = MaterialTheme.colorScheme.onBackground,
+                            contentColor = MaterialTheme.colorScheme.background,
                         ),
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp),
                     ) {
-                        ArrowDownLeftGlyphIcon(tint = PureWhite, size = 15.dp)
+                        ArrowDownLeftGlyphIcon(tint = MaterialTheme.colorScheme.background, size = 15.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Transaksi", style = MaterialTheme.typography.labelLarge)
                     }
@@ -497,8 +497,7 @@ private fun MonthlyInsightGradientCard(
     onOpenBudgets: () -> Unit,
     onOpenReports: () -> Unit,
 ) {
-    val budgetSummary = if (isPro) summary.budgetSummary else null
-    val hasBudget = budgetSummary != null && budgetSummary.budgetCount > 0
+    val activeBudget = if (isPro) summary.budgetSummary?.takeIf { it.budgetCount > 0 } else null
 
     val incomeVal = summary.monthlyIncomeTotal.toBigDecimalOrNull() ?: BigDecimal.ZERO
     val expenseVal = summary.monthlyExpenseTotal.toBigDecimalOrNull() ?: BigDecimal.ZERO
@@ -520,8 +519,8 @@ private fun MonthlyInsightGradientCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = if (hasBudget) {
-                            "Pengeluaran ${formatIndonesianPeriod(budgetSummary!!.periodMonth, budgetSummary.periodYear)}"
+                        text = if (activeBudget != null) {
+                            "Pengeluaran ${formatIndonesianPeriod(activeBudget.periodMonth, activeBudget.periodYear)}"
                         } else {
                             "Pengeluaran bulan ini"
                         },
@@ -529,8 +528,8 @@ private fun MonthlyInsightGradientCard(
                         color = PureWhite.copy(alpha = 0.88f),
                     )
                     Text(
-                        text = if (hasBudget) {
-                            formatRupiah(budgetSummary!!.totalSpent)
+                        text = if (activeBudget != null) {
+                            formatRupiah(activeBudget.totalSpent)
                         } else {
                             formatRupiah(summary.monthlyExpenseTotal)
                         },
@@ -593,8 +592,8 @@ private fun MonthlyInsightGradientCard(
                 }
             }
 
-            if (hasBudget) {
-                val progress = (budgetSummary!!.usagePercent / 100.0).toFloat().coerceIn(0f, 1f)
+            if (activeBudget != null) {
+                val progress = (activeBudget.usagePercent / 100.0).toFloat().coerceIn(0f, 1f)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LinearProgressIndicator(
                         progress = { progress },
@@ -610,12 +609,12 @@ private fun MonthlyInsightGradientCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "${budgetSummary.usagePercent.toInt()}% dari ${formatRupiah(budgetSummary.totalLimit)}",
+                            text = "${activeBudget.usagePercent.toInt()}% dari ${formatRupiah(activeBudget.totalLimit)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = PureWhite.copy(alpha = 0.9f),
                         )
                         Text(
-                            text = "Sisa ${formatRupiah(budgetSummary.totalRemaining)}",
+                            text = "Sisa ${formatRupiah(activeBudget.totalRemaining)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = PureWhite.copy(alpha = 0.9f),
                         )

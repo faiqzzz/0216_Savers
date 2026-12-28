@@ -194,7 +194,10 @@ fun ProfileScreen(
                         )
                     }
 
-                    if (BuildConfig.DEBUG) {
+                    val isLocalDevApi = BuildConfig.API_BASE_URL.contains("10.0.2.2") ||
+                        BuildConfig.API_BASE_URL.contains("localhost") ||
+                        BuildConfig.API_BASE_URL.contains("127.0.0.1")
+                    if (BuildConfig.DEBUG && isLocalDevApi) {
                         val nextRole = if (state.role == "PRO") "STANDARD" else "PRO"
                         Surface(
                             onClick = { onSwitchPlan(nextRole) },

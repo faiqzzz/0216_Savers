@@ -236,8 +236,8 @@ fun SaversFilterPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val bg = if (selected) DeepForestInk else MaterialTheme.colorScheme.surface
-    val fg = if (selected) PureWhite else MaterialTheme.colorScheme.onSurface
+    val bg = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surface
+    val fg = if (selected) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurface
     val border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
 
     Surface(
