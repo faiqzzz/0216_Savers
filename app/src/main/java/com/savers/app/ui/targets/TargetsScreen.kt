@@ -66,6 +66,8 @@ import com.savers.app.ui.theme.ForestEmerald
 import com.savers.app.ui.theme.MintPillSurface
 import com.savers.app.ui.theme.MintPillText
 import com.savers.app.ui.theme.PureWhite
+import com.savers.app.ui.theme.WarmGoldContainerLight
+import com.savers.app.ui.theme.WarmGoldOnContainerLight
 import com.savers.app.viewmodel.TargetCustomFieldPresets
 import com.savers.app.viewmodel.TargetsUiState
 import java.math.BigDecimal
@@ -289,15 +291,21 @@ private fun TargetCard(target: SavingTarget, onEdit: () -> Unit, onDelete: () ->
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                val (statusBg, statusFg) = when (target.status) {
+                    "ACTIVE" -> MintPillSurface to MintPillText
+                    "PAUSED" -> WarmGoldContainerLight to WarmGoldOnContainerLight
+                    "COMPLETED" -> ForestEmerald to PureWhite
+                    else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+                }
                 Surface(
-                    color = if (target.status == "ACTIVE") MintPillSurface else MaterialTheme.colorScheme.surfaceVariant,
+                    color = statusBg,
                     shape = RoundedCornerShape(50),
                 ) {
                     Text(
                         text = target.status.toUiStatus(),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (target.status == "ACTIVE") MintPillText else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = statusFg,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                     )
                 }

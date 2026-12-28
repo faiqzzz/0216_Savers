@@ -255,7 +255,7 @@ fun TransactionsScreen(
 @Composable
 private fun TransactionCard(item: TransactionItem, onEdit: () -> Unit, onDelete: () -> Unit) {
     val isPositive = item.type != "EXPENSE"
-    val amountColor = if (isPositive) ForestEmerald else MaterialTheme.colorScheme.onSurface
+    val amountColor = if (isPositive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
     val prefix = if (isPositive) "+" else "-"
     val iconBg = if (isPositive) MintPillSurface else MaterialTheme.colorScheme.surfaceVariant
     val iconTint = if (isPositive) MintPillText else MaterialTheme.colorScheme.onSurfaceVariant
@@ -406,23 +406,34 @@ private fun TransactionFormDialog(
                     }
                 }
 
-                Box {
+                if (form.type == "DEPOSIT") {
                     SaversDialogSelectField(
-                        label = "Kategori",
-                        valueText = selectedCategory?.name.orEmpty(),
-                        placeholder = "Pilih kategori",
+                        label = "Kategori (mengikuti target)",
+                        valueText = selectedTarget?.categoryName ?: selectedCategory?.name.orEmpty(),
+                        placeholder = "Otomatis mengikuti target",
                         errorMessage = form.categoryError,
-                        onClick = { categoryExpanded = true },
+                        enabled = false,
+                        onClick = {},
                     )
-                    DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                        matchingCategories.forEach { category ->
-                            DropdownMenuItem(
-                                text = { Text(category.name) },
-                                onClick = {
-                                    onCategoryChange(category.id)
-                                    categoryExpanded = false
-                                },
-                            )
+                } else {
+                    Box {
+                        SaversDialogSelectField(
+                            label = "Kategori",
+                            valueText = selectedCategory?.name.orEmpty(),
+                            placeholder = "Pilih kategori",
+                            errorMessage = form.categoryError,
+                            onClick = { categoryExpanded = true },
+                        )
+                        DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                            matchingCategories.forEach { category ->
+                                DropdownMenuItem(
+                                    text = { Text(category.name) },
+                                    onClick = {
+                                        onCategoryChange(category.id)
+                                        categoryExpanded = false
+                                    },
+                                )
+                            }
                         }
                     }
                 }

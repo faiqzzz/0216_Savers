@@ -131,8 +131,12 @@ class TransactionsViewModel(
     fun onOpenCreate(defaultType: String = "DEPOSIT") {
         val current = _uiState.value
         val initialType = if (defaultType == "DEPOSIT" && current.activeTargets.isEmpty()) "EXPENSE" else defaultType
-        val firstCat = current.categoriesForType(initialType).firstOrNull()?.id
-        val firstTarget = if (initialType == "DEPOSIT") current.activeTargets.firstOrNull()?.id else null
+        val firstTarget = if (initialType == "DEPOSIT") current.activeTargets.firstOrNull() else null
+        val firstCat = if (initialType == "DEPOSIT") {
+            firstTarget?.categoryId
+        } else {
+            current.categoriesForType(initialType).firstOrNull()?.id
+        }
         _uiState.update {
             it.copy(
                 isFormDialogVisible = true,
@@ -140,7 +144,7 @@ class TransactionsViewModel(
                 form = TransactionFormUiState(
                     pendingRequestId = UUID.randomUUID().toString(),
                     type = initialType,
-                    targetId = firstTarget,
+                    targetId = firstTarget?.id,
                     categoryId = firstCat,
                 ),
             )
@@ -175,13 +179,18 @@ class TransactionsViewModel(
 
     fun onTypeChange(newType: String) {
         val current = _uiState.value
-        val matchingCats = current.categoriesForType(newType)
-        val nextCategory = matchingCats.firstOrNull { it.id == current.form.categoryId }?.id
-            ?: matchingCats.firstOrNull()?.id
-        val nextTarget = if (newType == "DEPOSIT") {
-            current.form.targetId ?: current.activeTargets.firstOrNull()?.id
+        val nextTargetObj = if (newType == "DEPOSIT") {
+            current.targets.firstOrNull { it.id == current.form.targetId }
+                ?: current.activeTargets.firstOrNull()
         } else {
             null
+        }
+        val matchingCats = current.categoriesForType(newType)
+        val nextCategory = if (newType == "DEPOSIT") {
+            nextTargetObj?.categoryId
+        } else {
+            matchingCats.firstOrNull { it.id == current.form.categoryId }?.id
+                ?: matchingCats.firstOrNull()?.id
         }
         _uiState.update {
             it.copy(
@@ -189,7 +198,7 @@ class TransactionsViewModel(
                 form = it.form.copy(
                     type = newType,
                     categoryId = nextCategory,
-                    targetId = nextTarget,
+                    targetId = nextTargetObj?.id,
                     targetError = null,
                     categoryError = null,
                     amountError = null,
@@ -198,9 +207,16 @@ class TransactionsViewModel(
         }
     }
 
-    fun onTargetChange(targetId: String) = _uiState.update {
-        it.copy(
-            form = it.form.copy(targetId = targetId, targetError = null, amountError = null),
+    fun onTargetChange(targetId: String) = _uiState.update { state ->
+        val matchedTarget = state.targets.firstOrNull { it.id == targetId }
+        state.copy(
+            form = state.form.copy(
+                targetId = targetId,
+                categoryId = matchedTarget?.categoryId ?: state.form.categoryId,
+                targetError = null,
+                categoryError = null,
+                amountError = null,
+            ),
             formErrorMessage = null,
         )
     }

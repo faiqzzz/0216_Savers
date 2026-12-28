@@ -438,10 +438,12 @@ fun SaversDialogSelectField(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                ChevronRightIcon(
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    size = 16.dp,
-                )
+                if (enabled) {
+                    ChevronRightIcon(
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        size = 16.dp,
+                    )
+                }
             }
         }
         errorMessage?.let { msg ->
